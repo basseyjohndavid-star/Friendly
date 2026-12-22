@@ -18,9 +18,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL, login, register } from "../lib/api";
 import { loginSchema, signupSchema, type LoginValues, type SignupField, type SignupValues } from "../lib/signup-validation";
 import { useThemeColors } from "../lib/theme";
+import DateOfBirthInput from "./DateOfBirthInput";
 
 const WELCOME_BACKGROUND = "#35126c";
 const WELCOME_BUTTON = "#5c27a1";
+const WELCOME_BUTTON_HOVER = "#4a1d85";
 const BRAND_CYAN = "#23c5d5";
 const SIGNUP_FIELDS: SignupField[] = ["displayName", "email", "password", "dateOfBirth"];
 
@@ -35,16 +37,30 @@ type FieldProps = {
   accessibilityHint?: string;
   hint?: string;
   trailing?: ReactNode;
+  renderInput?: (handlers: { onFocus: () => void; onBlur: () => void }) => ReactNode;
 } & Pick<
   TextInputProps,
   "autoCapitalize" | "autoComplete" | "keyboardType" | "returnKeyType" | "secureTextEntry" | "maxLength"
 >;
 
-function formatDateOfBirth(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+const webInputReset =
+  Platform.OS === "web" ? ({ outlineStyle: "none", outlineWidth: 0 } as any) : undefined;
+const webPointerStyle = Platform.OS === "web" ? ({ cursor: "pointer" } as any) : undefined;
+
+function hoverHandlers(onChange: (hovering: boolean) => void) {
+  if (Platform.OS !== "web") return {};
+  return {
+    onMouseEnter: () => onChange(true),
+    onMouseLeave: () => onChange(false),
+  } as any;
+}
+
+function pressableHoverHandlers(onChange: (hovering: boolean) => void) {
+  if (Platform.OS !== "web") return {};
+  return {
+    onHoverIn: () => onChange(true),
+    onHoverOut: () => onChange(false),
+  } as any;
 }
 
 function describeError(error: unknown, fallback: string): Notice {
@@ -82,34 +98,56 @@ function FormField({
   accessibilityHint,
   hint,
   trailing,
+  renderInput,
   ...inputProps
 }: FieldProps) {
   const colors = useThemeColors();
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+
+  const borderColor = error
+    ? colors.destructive
+    : focused
+      ? colors.primary
+      : hovered
+        ? colors.primary
+        : colors.border;
 
   return (
     <View style={styles.fieldContainer}>
       <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
       <View
+        {...hoverHandlers(setHovered)}
         style={[
           styles.inputShell,
           {
             backgroundColor: colors.input,
-            borderColor: error ? colors.destructive : colors.border,
+            borderColor,
+            borderWidth: focused ? 2 : 1,
           },
         ]}
       >
-        <TextInput
-          accessibilityLabel={label}
-          accessibilityHint={accessibilityHint}
-          autoCorrect={false}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.mutedForeground}
-          selectionColor={colors.primary}
-          style={[styles.inputText, { color: colors.foreground }]}
-          value={value}
-          {...inputProps}
-        />
+        {renderInput ? (
+          renderInput({
+            onFocus: () => setFocused(true),
+            onBlur: () => setFocused(false),
+          })
+        ) : (
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityHint={accessibilityHint}
+            autoCorrect={false}
+            onBlur={() => setFocused(false)}
+            onChangeText={onChangeText}
+            onFocus={() => setFocused(true)}
+            placeholder={placeholder}
+            placeholderTextColor={colors.mutedForeground}
+            selectionColor={colors.primary}
+            style={[styles.inputText, webInputReset, { color: colors.foreground }]}
+            value={value}
+            {...inputProps}
+          />
+        )}
         {trailing}
       </View>
       {hint ? <Text style={[styles.fieldHint, { color: colors.mutedForeground }]}>{hint}</Text> : null}
@@ -135,6 +173,8 @@ function WelcomePanel({
   isLogin: boolean;
   onSwitchMode: () => void;
 }) {
+  const [buttonHovered, setButtonHovered] = useState(false);
+
   return (
     <View
       style={[
@@ -177,7 +217,17 @@ function WelcomePanel({
               ? "Log in to pick up where your conversations left off."
               : "A place to talk freely, meet people through shared interests, and be heard — without putting your appearance first."}
           </Text>
-          <Pressable accessibilityRole="button" onPress={onSwitchMode} style={styles.welcomeButton}>
+          <Pressable
+            {...pressableHoverHandlers(setButtonHovered)}
+            accessibilityRole="button"
+            onPress={onSwitchMode}
+            style={({ pressed }) => [
+              styles.welcomeButton,
+              webPointerStyle,
+              buttonHovered && styles.welcomeButtonHover,
+              pressed && styles.buttonPressed,
+            ]}
+          >
             <Text style={styles.welcomeButtonText}>
               {isLogin ? "Create your account" : "I already have an account"}
             </Text>
@@ -209,6 +259,9 @@ export default function SignupScreen() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [legalNotice, setLegalNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitHovered, setSubmitHovered] = useState(false);
+  const [toggleHovered, setToggleHovered] = useState(false);
+  const [switchHovered, setSwitchHovered] = useState(false);
 
   const clearFeedback = () => {
     setErrors({});
@@ -366,12 +419,19 @@ export default function SignupScreen() {
                     returnKeyType="done"
                     trailing={
                       <Pressable
+                        {...pressableHoverHandlers(setToggleHovered)}
                         accessibilityRole="button"
                         accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                         onPress={() => setShowPassword((shown) => !shown)}
-                        style={styles.passwordToggle}
+                        style={[styles.passwordToggle, webPointerStyle, toggleHovered && styles.linkHover]}
                       >
-                        <Text style={[styles.passwordToggleText, { color: colors.primary }]}>
+                        <Text
+                          style={[
+                            styles.passwordToggleText,
+                            { color: colors.primary },
+                            toggleHovered && styles.underline,
+                          ]}
+                        >
                           {showPassword ? "Hide" : "Show"}
                         </Text>
                       </Pressable>
@@ -382,27 +442,34 @@ export default function SignupScreen() {
                     <FormField
                       label="Date of birth"
                       value={dateOfBirth}
-                      onChangeText={(value) => setDateOfBirth(formatDateOfBirth(value))}
+                      onChangeText={setDateOfBirth}
                       placeholder="DD / MM / YYYY"
                       error={errors.dateOfBirth}
-                      hint="You must be at least 13 years old to join."
-                      accessibilityHint="Enter your date of birth as day, month, then year."
-                      autoCapitalize="none"
-                      autoComplete="off"
-                      keyboardType="number-pad"
-                      maxLength={10}
-                      returnKeyType="done"
+                      hint="Tap to choose your date of birth — you must be at least 13 years old to join."
+                      renderInput={({ onFocus, onBlur }) => (
+                        <DateOfBirthInput
+                          value={dateOfBirth}
+                          onChangeText={setDateOfBirth}
+                          onFocus={onFocus}
+                          onBlur={onBlur}
+                          accessibilityLabel="Date of birth"
+                        />
+                      )}
                     />
                   ) : null}
                 </View>
 
                 <Pressable
+                  {...pressableHoverHandlers(setSubmitHovered)}
                   accessibilityRole="button"
                   disabled={submitting}
                   onPress={validateAndSubmit}
-                  style={[
+                  style={({ pressed }) => [
                     styles.submitButton,
+                    webPointerStyle,
                     { backgroundColor: colors.primary },
+                    submitHovered && !submitting && styles.buttonHover,
+                    pressed && styles.buttonPressed,
                     submitting && styles.disabled,
                   ]}
                 >
@@ -457,11 +524,26 @@ export default function SignupScreen() {
                   </Text>
                 ) : null}
 
-                <Pressable accessibilityRole="button" onPress={switchMode} style={styles.switchRow}>
+                <Pressable
+                  {...pressableHoverHandlers(setSwitchHovered)}
+                  accessibilityRole="button"
+                  onPress={switchMode}
+                  style={({ pressed }) => [
+                    styles.switchRow,
+                    webPointerStyle,
+                    pressed && styles.buttonPressed,
+                  ]}
+                >
                   <Text style={[styles.switchCopy, { color: colors.mutedForeground }]}>
                     {isLogin ? "New to freendly?" : "Already have an account?"}
                   </Text>
-                  <Text style={[styles.switchAction, { color: colors.primary }]}>
+                  <Text
+                    style={[
+                      styles.switchAction,
+                      { color: colors.primary },
+                      switchHovered && styles.underline,
+                    ]}
+                  >
                     {isLogin ? "Create one" : "Log in"}
                   </Text>
                 </Pressable>
@@ -520,6 +602,8 @@ const styles = StyleSheet.create({
   fieldError: { fontSize: 12, lineHeight: 17 },
   passwordToggle: { minHeight: 44, minWidth: 52, alignItems: "center", justifyContent: "center" },
   passwordToggleText: { fontSize: 13, fontWeight: "600" },
+  underline: { textDecorationLine: "underline" },
+  linkHover: { opacity: 0.75 },
   submitButton: {
     marginTop: 24,
     minHeight: 54,
@@ -530,6 +614,8 @@ const styles = StyleSheet.create({
   },
   submitText: { color: "#ffffff", fontSize: 15, lineHeight: 20, fontWeight: "700" },
   disabled: { opacity: 0.6 },
+  buttonHover: { opacity: 0.9, transform: [{ translateY: -1 }] },
+  buttonPressed: { opacity: 0.78 },
   notice: { textAlign: "center", marginTop: 12, fontSize: 13, lineHeight: 19 },
   legalButton: { marginTop: 14, minHeight: 44, alignItems: "center", justifyContent: "center" },
   legalText: { fontSize: 12, lineHeight: 18, textAlign: "center" },
@@ -586,6 +672,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  welcomeButtonHover: { backgroundColor: WELCOME_BUTTON_HOVER, borderColor: "#a98ad4" },
   welcomeButtonText: {
     color: "#ffffff",
     fontSize: 14,
