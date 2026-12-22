@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,24 +12,19 @@ import {
   useWindowDimensions,
   type TextInputProps,
 } from "react-native";
-import type { ReactNode } from "react";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useThemeColors } from "@/lib/theme";
-import {
-  loginSchema,
-  signupSchema,
-  type LoginValues,
-  type SignupField,
-  type SignupValues,
-} from "@/lib/signup-validation";
-import { register } from "@/lib/api";
+import { API_URL, login, register } from "../lib/api";
+import { loginSchema, signupSchema, type LoginValues, type SignupField, type SignupValues } from "../lib/signup-validation";
+import { useThemeColors } from "../lib/theme";
 
 const WELCOME_BACKGROUND = "#35126c";
 const WELCOME_BUTTON = "#5c27a1";
 const BRAND_CYAN = "#23c5d5";
 const SIGNUP_FIELDS: SignupField[] = ["displayName", "email", "password", "dateOfBirth"];
+
+type Notice = { text: string; tone: "success" | "error" | "info" };
 
 type FieldProps = {
   label: string;
@@ -37,30 +33,42 @@ type FieldProps = {
   error?: string;
   onChangeText: (value: string) => void;
   accessibilityHint?: string;
+  hint?: string;
   trailing?: ReactNode;
 } & Pick<
   TextInputProps,
-  | "autoCapitalize"
-  | "autoComplete"
-  | "keyboardType"
-  | "returnKeyType"
-  | "secureTextEntry"
-  | "textContentType"
+  "autoCapitalize" | "autoComplete" | "keyboardType" | "returnKeyType" | "secureTextEntry" | "maxLength"
 >;
+
+function formatDateOfBirth(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function describeError(error: unknown, fallback: string): Notice {
+  if (error instanceof TypeError) {
+    return {
+      tone: "info",
+      text: `Preview mode: your details are valid, but the Freendly API at ${API_URL} could not be reached. Set EXPO_PUBLIC_API_URL to your deployed backend to enable real submissions.`,
+    };
+  }
+  if (error instanceof Error && error.message) {
+    return { tone: "error", text: error.message };
+  }
+  return { tone: "error", text: fallback };
+}
 
 function BrandLogo({ onDark = false }: { onDark?: boolean }) {
   const colors = useThemeColors();
 
   return (
-    <View className="flex-row items-center gap-3" accessibilityLabel="freendly">
-      <View
-        style={[/* styles.brandMark, */ { backgroundColor: onDark ? BRAND_CYAN : "#9670ce" }]}
-      >
-        <View
-          style={/* [styles.brandMarkCenter, */ { backgroundColor: onDark ? WELCOME_BACKGROUND : "#35126c" }]}
-        />
+    <View style={styles.brandRow} accessibilityLabel="freendly">
+      <View style={[styles.brandMark, { backgroundColor: onDark ? BRAND_CYAN : "#9670ce" }]}>
+        <View style={[styles.brandMarkCenter, { backgroundColor: onDark ? WELCOME_BACKGROUND : "#35126c" }]} />
       </View>
-      <Text style={[/* styles.brandName, */ { color: onDark ? "#ffffff" : colors.primary }]}>freendly</Text>
+      <Text style={[styles.brandName, { color: onDark ? "#ffffff" : colors.primary }]}>freendly</Text>
     </View>
   );
 }
@@ -72,17 +80,18 @@ function FormField({
   error,
   onChangeText,
   accessibilityHint,
+  hint,
   trailing,
   ...inputProps
 }: FieldProps) {
   const colors = useThemeColors();
 
   return (
-    <View className="gap-2">
-      <Text style={[/* styles.fieldLabel, */ { color: colors.foreground }]}>{label}</Text>
+    <View style={styles.fieldContainer}>
+      <Text style={[styles.fieldLabel, { color: colors.foreground }]}>{label}</Text>
       <View
         style={[
-          /* styles.inputShell, */
+          styles.inputShell,
           {
             backgroundColor: colors.input,
             borderColor: error ? colors.destructive : colors.border,
@@ -93,19 +102,19 @@ function FormField({
           accessibilityLabel={label}
           accessibilityHint={accessibilityHint}
           autoCorrect={false}
-          className="flex-1"
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.mutedForeground}
           selectionColor={colors.primary}
-          style={[/* styles.inputText, */ { color: colors.foreground }]}
+          style={[styles.inputText, { color: colors.foreground }]}
           value={value}
           {...inputProps}
         />
         {trailing}
       </View>
+      {hint ? <Text style={[styles.fieldHint, { color: colors.mutedForeground }]}>{hint}</Text> : null}
       {error ? (
-        <Text accessibilityLiveRegion="polite" style={[/* styles.fieldError, */ { color: colors.destructive }]}>
+        <Text accessibilityLiveRegion="polite" style={[styles.fieldError, { color: colors.destructive }]}>
           {error}
         </Text>
       ) : null}
@@ -129,10 +138,9 @@ function WelcomePanel({
   return (
     <View
       style={[
-        /* styles.welcomePanel, */
+        styles.welcomePanel,
+        wide ? styles.welcomePanelWide : styles.welcomePanelNarrow,
         {
-          flexGrow: wide ? 1 : 0,
-          flexBasis: wide ? 0 : "auto",
           minHeight: wide ? minimumHeight : 380,
           paddingHorizontal: wide ? 72 : 26,
           paddingTop: wide ? 78 : 36,
@@ -140,9 +148,10 @@ function WelcomePanel({
         },
       ]}
     >
-      <View pointerEvents="none" style={/* styles.orbitTop */ { position: "absolute", width: 148, height: 148, borderRadius: 74, top: "10%", right: "13%", backgroundColor: "#45187f" } } />
-      <View pointerEvents="none" style={/* styles.orbitMiddle */ { position: "absolute", width: 250, height: 250, borderRadius: 125, top: "47%", left: "14%", backgroundColor: "#421778" } } />
-      <View pointerEvents="none" style={/* styles.orbitBottom */ { position: "absolute", width: 210, height: 210, borderRadius: 105, bottom: "6%", right: "1%", backgroundColor: "#472080" } } />
+      <View pointerEvents="none" style={[styles.orbit, styles.orbitTop]} />
+      <View pointerEvents="none" style={[styles.orbit, styles.orbitMiddle]} />
+      <View pointerEvents="none" style={[styles.orbit, styles.orbitBottom]} />
+
       {wide ? (
         <Svg
           width={86}
@@ -150,9 +159,7 @@ function WelcomePanel({
           viewBox="0 0 86 1000"
           preserveAspectRatio="none"
           pointerEvents="none"
-          style={/* styles.wavyEdge */ { position: "absolute", top: 0, bottom: 0, left: 0, zIndex: 1 }} 
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
+          style={styles.wavyEdge}
         >
           <Path
             d="M0 0 H86 C56 42 57 133 37 187 C18 238 8 273 18 316 C33 381 46 421 22 478 C1 529 6 583 24 637 C48 707 70 749 68 806 C65 875 48 949 86 1000 H0 Z"
@@ -161,26 +168,24 @@ function WelcomePanel({
         </Svg>
       ) : null}
 
-      <View style={/* styles.welcomeContent */ { flex: 1, justifyContent: "space-between", zIndex: 1 }}>
+      <View style={styles.welcomeContent}>
         <BrandLogo onDark />
-        <View style={/* styles.welcomeCenter */ { alignItems: "center", justifyContent: "center", paddingVertical: 36 }}>
-          <Text style={/* [styles.welcomeTitle, */ { fontSize: wide ? 38 : 32 }]}>
-            {isLogin ? "Welcome back." : "Glad you're here."}
+        <View style={styles.welcomeCenter}>
+          <Text style={styles.welcomeTitle}>{isLogin ? "Welcome back." : "Glad you're here."}</Text>
+          <Text style={styles.welcomeCopy}>
+            {isLogin
+              ? "Log in to pick up where your conversations left off."
+              : "A place to talk freely, meet people through shared interests, and be heard — without putting your appearance first."}
           </Text>
-          <Text style={/* styles.welcomeCopy */}>{isLogin ? "Log in to pick up where your conversations left off." : "A place to talk freely, meet people through shared interests, and be heard — without putting your appearance first."}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onSwitchMode}
-            style={/* styles.welcomeButton */ { minWidth: 260, marginTop: 42, paddingHorizontal: 24, borderRadius: 28, borderWidth: 1, borderColor: "#8b64bb", backgroundColor: WELCOME_BUTTON, alignItems: "center", justifyContent: "center" }}
-          >
-            <Text style={/* styles.welcomeButtonText */ { color: "#ffffff", fontSize: 14, lineHeight: 20, fontWeight: "600", textAlign: "center" }}>
+          <Pressable accessibilityRole="button" onPress={onSwitchMode} style={styles.welcomeButton}>
+            <Text style={styles.welcomeButtonText}>
               {isLogin ? "Create your account" : "I already have an account"}
             </Text>
           </Pressable>
         </View>
-        <View className="items-center gap-3">
-          <Text style={/* styles.welcomePromise */ { color: "#d8c8ed", fontSize: 12, lineHeight: 17, fontWeight: "700", textAlign: "center" }}>NO FACES. JUST CONVERSATIONS.</Text>
-          <Text style={/* styles.welcomeFootnote */ { color: "#d8c8ed", fontSize: 13, lineHeight: 19, textAlign: "center" }}>Your real identity stays private from other members.</Text>
+        <View style={styles.welcomeFooter}>
+          <Text style={styles.welcomePromise}>NO FACES. JUST CONVERSATIONS.</Text>
+          <Text style={styles.welcomeFootnote}>Your real identity stays private from other members.</Text>
         </View>
       </View>
     </View>
@@ -201,12 +206,13 @@ export default function SignupScreen() {
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<SignupField, string>>>({});
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [legalNotice, setLegalNotice] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const clearFeedback = () => {
     setErrors({});
-    setNotice("");
+    setNotice(null);
     setLegalNotice(false);
   };
 
@@ -215,23 +221,33 @@ export default function SignupScreen() {
     clearFeedback();
   };
 
-  const validateAndRegister = async () => {
+  const validateAndSubmit = async () => {
+    if (submitting) return;
     clearFeedback();
 
     if (isLogin) {
       const result = loginSchema.safeParse({ email, password } satisfies LoginValues);
       if (!result.success) {
+        const fieldErrors = result.error.flatten().fieldErrors;
         setErrors({
-          email: result.error.flatten().fieldErrors.email?.[0],
-          password: result.error.flatten().fieldErrors.password?.[0],
+          email: fieldErrors.email?.[0],
+          password: fieldErrors.password?.[0],
         });
         return;
       }
-      setNotice("Your details are valid. Log in is not connected yet.");
+
+      setSubmitting(true);
+      try {
+        await login({ email: result.data.email, password: result.data.password });
+        setNotice({ tone: "success", text: "Logged in successfully. Welcome back!" });
+      } catch (error) {
+        setNotice(describeError(error, "Login failed"));
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
-    // ---- Signup flow ----
     const values: SignupValues = { displayName, email, password, dateOfBirth };
     const result = signupSchema.safeParse(values);
     if (!result.success) {
@@ -245,27 +261,28 @@ export default function SignupScreen() {
       return;
     }
 
+    setSubmitting(true);
     try {
-      const apiResult = await register({
-        displayName: values.displayName,
-        email: values.email,
-        password: values.password,
-        dateOfBirth: values.dateOfBirth,
+      const apiResult = await register({ ...result.data });
+      const name = apiResult.user?.displayName;
+      setNotice({
+        tone: "success",
+        text: name ? `Account created — welcome, ${name}!` : "Account created. Welcome to Freendly!",
       });
-      setNotice(`✅ ${apiResult.user?.displayName ?? "Account created"}`);
-      // TODO: redirect or store token
-    } catch (e: any) {
-      setNotice(`❌ ${e.message || "Registration failed"}`);
+    } catch (error) {
+      setNotice(describeError(error, "Registration failed"));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={/* styles.keyboardAvoidingView */ { flex: 1 }}
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
-        className="flex-1 bg-background"
+        style={[styles.flex, { backgroundColor: colors.background }]}
         contentContainerStyle={{
           flexGrow: 1,
           paddingTop: insets.top,
@@ -278,43 +295,39 @@ export default function SignupScreen() {
       >
         <View
           style={[
-            /* styles.page, */
-            {
-              flexDirection: wide ? "row" : "column",
-              minHeight: wide ? panelHeight : undefined,
-              backgroundColor: colors.background,
-            },
+            styles.page,
+            wide ? styles.pageWide : styles.pageNarrow,
+            { backgroundColor: colors.background, minHeight: wide ? panelHeight : undefined },
           ]}
         >
           <View
             style={[
-              /* styles.formPanel, */
+              styles.formPanel,
+              wide ? styles.formPanelWide : styles.formPanelNarrow,
               {
-                flexGrow: wide ? 1 : 0,
-                flexBasis: wide ? 0 : "auto",
                 paddingHorizontal: wide ? Math.min(92, Math.max(48, width * 0.065)) : 24,
                 paddingTop: wide ? 54 : 32,
                 paddingBottom: wide ? 42 : 38,
               },
             ]}
           >
-            <View style={[/* styles.formInner, */ { maxWidth: 520, margin: "auto" }]}>
+            <View style={styles.formInner}>
               <BrandLogo />
 
-              <View style={/* { marginTop: wide ? 76 : 44 } */ { marginTop: 20 }}>
-                <Text style={/* styles.eyebrow, */ { color: colors.primary }]}>
+              <View style={{ marginTop: wide ? 64 : 28 }}>
+                <Text style={[styles.eyebrow, { color: colors.primary }]}>
                   {isLogin ? "WELCOME BACK" : "CREATE YOUR ACCOUNT"}
                 </Text>
-                <Text style={/* styles.heading, */ { color: colors.foreground }]}>
+                <Text style={[styles.heading, { color: colors.foreground }]}>
                   {isLogin ? "Good to have you back." : "Your next good conversation starts here."}
                 </Text>
-                <Text style={/* styles.description, */ { color: colors.mutedForeground }]}>
+                <Text style={[styles.description, { color: colors.mutedForeground }]}>
                   {isLogin
                     ? "Log in to continue the conversations that matter to you."
                     : "Create a private profile. You choose what to share, and your face is never required."}
                 </Text>
 
-                <View style={/* styles.fields */ { marginTop: 28, gap: 16 }}>
+                <View style={styles.fields}>
                   {!isLogin ? (
                     <FormField
                       label="Display name"
@@ -324,10 +337,10 @@ export default function SignupScreen() {
                       error={errors.displayName}
                       autoCapitalize="words"
                       autoComplete="name"
-                      textContentType="name"
                       returnKeyType="next"
                     />
                   ) : null}
+
                   <FormField
                     label="Email address"
                     value={email}
@@ -337,18 +350,18 @@ export default function SignupScreen() {
                     autoCapitalize="none"
                     autoComplete="email"
                     keyboardType="email-address"
-                    textContentType="emailAddress"
                     returnKeyType="next"
                   />
+
                   <FormField
                     label="Password"
                     value={password}
                     onChangeText={setPassword}
                     placeholder={isLogin ? "Enter your password" : "Create a strong password"}
                     error={errors.password}
+                    hint={isLogin ? undefined : "8+ characters with upper, lower and a number."}
                     autoCapitalize="none"
                     autoComplete={isLogin ? "current-password" : "new-password"}
-                    textContentType={isLogin ? "password" : "newPassword"}
                     secureTextEntry={!showPassword}
                     returnKeyType="done"
                     trailing={
@@ -356,26 +369,28 @@ export default function SignupScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                         onPress={() => setShowPassword((shown) => !shown)}
-                        style={{ minHeight: 44, minWidth: 52, display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={styles.passwordToggle}
                       >
-                        <Text style={{ fontSize: 13, fontWeight: "600", color: colors.primary }}>
+                        <Text style={[styles.passwordToggleText, { color: colors.primary }]}>
                           {showPassword ? "Hide" : "Show"}
                         </Text>
                       </Pressable>
                     }
                   />
+
                   {!isLogin ? (
                     <FormField
                       label="Date of birth"
                       value={dateOfBirth}
-                      onChangeText={setDateOfBirth}
+                      onChangeText={(value) => setDateOfBirth(formatDateOfBirth(value))}
                       placeholder="DD / MM / YYYY"
                       error={errors.dateOfBirth}
+                      hint="You must be at least 13 years old to join."
                       accessibilityHint="Enter your date of birth as day, month, then year."
                       autoCapitalize="none"
-                      keyboardType="numbers-and-punctuation"
-                      autoComplete="birthdate-full"
-                      textContentType="birthdate"
+                      autoComplete="off"
+                      keyboardType="number-pad"
+                      maxLength={10}
                       returnKeyType="done"
                     />
                   ) : null}
@@ -383,17 +398,41 @@ export default function SignupScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={validateAndRegister}
-                  style={/* [styles.submitButton, */ { marginTop: 24, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary } ]}
+                  disabled={submitting}
+                  onPress={validateAndSubmit}
+                  style={[
+                    styles.submitButton,
+                    { backgroundColor: colors.primary },
+                    submitting && styles.disabled,
+                  ]}
                 >
-                  <Text style={/* [styles.submitText, */ { color: "#ffffff", fontSize: 15, lineHeight: 20, fontWeight: "700" }]}>
-                    {isLogin ? "Log in" : "Create account"}
+                  <Text style={styles.submitText}>
+                    {submitting
+                      ? isLogin
+                        ? "Logging in…"
+                        : "Creating account…"
+                      : isLogin
+                        ? "Log in"
+                        : "Create account"}
                   </Text>
                 </Pressable>
 
                 {notice ? (
-                  <Text accessibilityLiveRegion="polite" style={/* [styles.notice, */ { textAlign: "center", marginTop: 8, fontSize: 13, lineHeight: 19, color: colors.mutedForeground }]}>
-                    {notice}
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[
+                      styles.notice,
+                      {
+                        color:
+                          notice.tone === "error"
+                            ? colors.destructive
+                            : notice.tone === "success"
+                              ? colors.foreground
+                              : colors.mutedForeground,
+                      },
+                    ]}
+                  >
+                    {notice.text}
                   </Text>
                 ) : null}
 
@@ -402,29 +441,27 @@ export default function SignupScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Terms and Privacy Policy"
                     onPress={() => setLegalNotice((visible) => !visible)}
-                    style={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" }}
+                    style={styles.legalButton}
                   >
-                    <Text style={{ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, textAlign: "center" }}>
-                      By continuing, you agree to our <span style={{ color: colors.primary, fontWeight: "600" }}>Terms</span> and <span style={{ color: colors.primary, fontWeight: "600" }}>Privacy Policy.</span>
+                    <Text style={[styles.legalText, { color: colors.mutedForeground }]}>
+                      By continuing, you agree to our{" "}
+                      <Text style={{ color: colors.primary, fontWeight: "600" }}>Terms</Text> and{" "}
+                      <Text style={{ color: colors.primary, fontWeight: "600" }}>Privacy Policy</Text>.
                     </Text>
                   </Pressable>
                 ) : null}
 
                 {legalNotice ? (
-                  <Text accessibilityLiveRegion="polite" style={/* [styles.notice, */ { textAlign: "center", color: colors.mutedForeground }]}>
+                  <Text style={[styles.notice, { color: colors.mutedForeground }]}>
                     The legal pages are not connected yet.
                   </Text>
                 ) : null}
 
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={switchMode}
-                  style={{ marginTop: 14 }}
-                >
-                  <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>
+                <Pressable accessibilityRole="button" onPress={switchMode} style={styles.switchRow}>
+                  <Text style={[styles.switchCopy, { color: colors.mutedForeground }]}>
                     {isLogin ? "New to freendly?" : "Already have an account?"}
                   </Text>
-                  <Text style={{ color: colors.primary, fontSize: 14, lineHeight: 20, fontWeight: "700" }}>
+                  <Text style={[styles.switchAction, { color: colors.primary }]}>
                     {isLogin ? "Create one" : "Log in"}
                   </Text>
                 </Pressable>
@@ -446,10 +483,15 @@ export default function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
-  /* keyboardAvoidingView: { flex: 1 }, */
+  flex: { flex: 1 },
   page: { flexGrow: 1, width: "100%" },
-  formPanel: { flexGrow: 1, flexBasis: 0, justifyContent: "flex-start" },
-  formInner: { width: "100%", alignSelf: "center" },
+  pageWide: { flexDirection: "row" },
+  pageNarrow: { flexDirection: "column" },
+  formPanel: { justifyContent: "flex-start" },
+  formPanelWide: { flexGrow: 1, flexBasis: 0 },
+  formPanelNarrow: { flexGrow: 0, flexBasis: "auto" },
+  formInner: { width: "100%", maxWidth: 520, alignSelf: "center" },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   brandMark: {
     width: 34,
     height: 34,
@@ -460,46 +502,70 @@ const styles = StyleSheet.create({
   brandMarkCenter: { width: 15, height: 15, borderRadius: 8 },
   brandName: { fontSize: 23, lineHeight: 30, fontWeight: "700", letterSpacing: -0.5 },
   eyebrow: { fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 0.35 },
-  heading: { marginTop: 16, fontSize: 34, lineHeight: 41, fontWeight: "700", letterSpacing: -0.9 },
+  heading: { marginTop: 16, fontSize: 32, lineHeight: 39, fontWeight: "700", letterSpacing: -0.9 },
   description: { marginTop: 10, fontSize: 16, lineHeight: 22 },
   fields: { marginTop: 28, gap: 16 },
+  fieldContainer: { gap: 8 },
   fieldLabel: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
   inputShell: {
     minHeight: 54,
     borderWidth: 1,
     borderRadius: 11,
     paddingHorizontal: 15,
-    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
   },
-  inputText: { minHeight: 52, fontSize: 15, lineHeight: 21, paddingVertical: 0 },
+  inputText: { flex: 1, minHeight: 52, fontSize: 15, lineHeight: 21, paddingVertical: 0 },
+  fieldHint: { fontSize: 12, lineHeight: 17 },
   fieldError: { fontSize: 12, lineHeight: 17 },
+  passwordToggle: { minHeight: 44, minWidth: 52, alignItems: "center", justifyContent: "center" },
   passwordToggleText: { fontSize: 13, fontWeight: "600" },
   submitButton: {
     marginTop: 24,
+    minHeight: 54,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 24,
   },
-  submitText: { fontSize: 15, lineHeight: 20, fontWeight: "700" },
-  termsText: { textAlign: "center", fontSize: 12, lineHeight: 18 },
-  notice: { textAlign: "center", marginTop: 8, fontSize: 13, lineHeight: 19 },
-  modeLink: { marginTop: 14 },
-  modeCopy: { fontSize: 14, lineHeight: 20 },
-  modeAction: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
+  submitText: { color: "#ffffff", fontSize: 15, lineHeight: 20, fontWeight: "700" },
+  disabled: { opacity: 0.6 },
+  notice: { textAlign: "center", marginTop: 12, fontSize: 13, lineHeight: 19 },
+  legalButton: { marginTop: 14, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  legalText: { fontSize: 12, lineHeight: 18, textAlign: "center" },
+  switchRow: {
+    marginTop: 14,
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  switchCopy: { fontSize: 14, lineHeight: 20 },
+  switchAction: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
   welcomePanel: {
-    flexGrow: 1,
-    flexBasis: 0,
-    backgroundColor: "#191420",
+    backgroundColor: WELCOME_BACKGROUND,
     justifyContent: "space-between",
     overflow: "hidden",
     position: "relative",
   },
+  welcomePanelWide: { flexGrow: 1, flexBasis: 0 },
+  welcomePanelNarrow: { flexGrow: 0, flexBasis: "auto" },
+  orbit: { position: "absolute", borderRadius: 999 },
+  orbitTop: { width: 148, height: 148, top: "10%", right: "13%", backgroundColor: "#45187f" },
+  orbitMiddle: { width: 250, height: 250, top: "47%", left: "14%", backgroundColor: "#421778" },
+  orbitBottom: { width: 210, height: 210, bottom: "6%", right: "1%", backgroundColor: "#472080" },
   wavyEdge: { position: "absolute", top: 0, bottom: 0, left: 0, zIndex: 1 },
-  welcomeContent: { flex: 1, justifyContent: "space-between", zIndex: 1 },
+  welcomeContent: { flex: 1, justifyContent: "space-between", zIndex: 2 },
   welcomeCenter: { alignItems: "center", justifyContent: "center", paddingVertical: 36 },
-  welcomeTitle: { color: "#ffffff", fontWeight: "700", lineHeight: 48, letterSpacing: -0.8, textAlign: "center" },
+  welcomeTitle: {
+    color: "#ffffff",
+    fontSize: 34,
+    fontWeight: "700",
+    lineHeight: 42,
+    letterSpacing: -0.8,
+    textAlign: "center",
+  },
   welcomeCopy: {
     maxWidth: 430,
     marginTop: 18,
@@ -512,41 +578,28 @@ const styles = StyleSheet.create({
     minWidth: 260,
     marginTop: 42,
     paddingHorizontal: 24,
+    minHeight: 52,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: "#8b64bb",
-    backgroundColor: "#5c27a1",
+    backgroundColor: WELCOME_BUTTON,
     alignItems: "center",
     justifyContent: "center",
   },
-  welcomeButtonText: { color: "#ffffff", fontSize: 14, lineHeight: 20, fontWeight: "600", textAlign: "center" },
-  welcomePromise: { color: "#d8c8ed", fontSize: 12, lineHeight: 17, fontWeight: "700", textAlign: "center" },
+  welcomeButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  welcomeFooter: { alignItems: "center", gap: 12 },
+  welcomePromise: {
+    color: "#d8c8ed",
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "700",
+    textAlign: "center",
+  },
   welcomeFootnote: { color: "#d8c8ed", fontSize: 13, lineHeight: 19, textAlign: "center" },
-  orbitTop: {
-    position: "absolute",
-    width: 148,
-    height: 148,
-    borderRadius: 74,
-    top: "10%",
-    right: "13%",
-    backgroundColor: "#45187f",
-  },
-  orbitMiddle: {
-    position: "absolute",
-    width: 250,
-    height: 250,
-    borderRadius: 125,
-    top: "47%",
-    left: "14%",
-    backgroundColor: "#421778",
-  },
-  orbitBottom: {
-    position: "absolute",
-    width: 210,
-    height: 210,
-    borderRadius: 105,
-    bottom: "6%",
-    right: "1%",
-    backgroundColor: "#472080",
-  },
 });
