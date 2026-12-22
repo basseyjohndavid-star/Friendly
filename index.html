@@ -164,14 +164,13 @@
             <input
               id="dateOfBirth"
               name="dateOfBirth"
-              type="text"
-              inputmode="numeric"
+              type="date"
               autocomplete="bday"
-              placeholder="dd/mm/yyyy"
-              class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-brand-cyan focus:ring-2 focus:ring-brand-cyan/30"
+              style="color-scheme: dark;"
+              class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none transition focus:border-brand-cyan focus:ring-2 focus:ring-brand-cyan/30"
             />
             <p id="error-dateOfBirth" class="hidden text-xs font-medium text-rose-400"></p>
-            <p id="hint-dateOfBirth" class="text-xs text-white/45">You must be at least 13 years old to join.</p>
+            <p id="hint-dateOfBirth" class="text-xs text-white/45">Pick your date of birth — you must be at least 13 years old to join.</p>
           </div>
 
           <!-- Form-level message -->
@@ -221,14 +220,31 @@
       var submitSpinner = document.getElementById('submit-spinner');
       var formMessage = document.getElementById('form-message');
       var switchHint = document.getElementById('switch-hint');
-      var switchLink = document.getElementById('switch-link');
       var passwordInput = document.getElementById('password');
       var togglePassword = document.getElementById('toggle-password');
       var hintPassword = document.getElementById('hint-password');
+      var dobInput = document.getElementById('dateOfBirth');
 
       var fieldIds = ['displayName', 'email', 'password', 'dateOfBirth'];
 
       document.getElementById('year').textContent = new Date().getFullYear();
+
+      // Native date input gives the user a proper date picker on mobile.
+      // Limit the picker so the user can only choose a plausible, 13+ date.
+      function toIsoDate(date) {
+        var y = date.getFullYear();
+        var m = String(date.getMonth() + 1).padStart(2, '0');
+        var d = String(date.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      (function configureDatePicker() {
+        var today = new Date();
+        var maxDate = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+        var minDate = new Date(today.getFullYear() - 120, today.getMonth(), today.getDate());
+        dobInput.max = toIsoDate(maxDate);
+        dobInput.min = toIsoDate(minDate);
+      })();
 
       function setMessage(text, type) {
         if (!text) {
@@ -309,8 +325,21 @@
         togglePassword.setAttribute('aria-label', 'Show password');
       }
 
+      // Accepts both native date input (yyyy-mm-dd) and typed dd/mm/yyyy.
       function parseDate(value) {
-        var match = String(value || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+        var raw = String(value || '').trim();
+
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+          var parts = raw.split('-');
+          var y = Number(parts[0]);
+          var m = Number(parts[1]);
+          var d = Number(parts[2]);
+          var isoDate = new Date(y, m - 1, d);
+          if (isoDate.getFullYear() !== y || isoDate.getMonth() !== m - 1 || isoDate.getDate() !== d) return null;
+          return isoDate;
+        }
+
+        var match = raw.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
         if (!match) return null;
         var day = Number(match[1]);
         var month = Number(match[2]);
@@ -358,7 +387,7 @@
         if (!values.dateOfBirth.trim()) {
           errors.dateOfBirth = 'Date of birth is required.';
         } else if (!dob) {
-          errors.dateOfBirth = 'Use the format dd/mm/yyyy.';
+          errors.dateOfBirth = 'Please enter a valid date of birth.';
         } else if (ageFrom(dob) < 13) {
           errors.dateOfBirth = 'You must be at least 13 years old.';
         } else if (dob > new Date()) {
