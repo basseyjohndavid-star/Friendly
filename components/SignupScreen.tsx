@@ -23,6 +23,7 @@ import {
   type SignupField,
   type SignupValues,
 } from "@/lib/signup-validation";
+import { register } from "@/lib/api";
 
 const WELCOME_BACKGROUND = "#35126c";
 const WELCOME_BUTTON = "#5c27a1";
@@ -214,7 +215,7 @@ export default function SignupScreen() {
     clearFeedback();
   };
 
-  const handleSubmit = () => {
+  const validateAndRegister = async () => {
     clearFeedback();
 
     if (isLogin) {
@@ -230,6 +231,7 @@ export default function SignupScreen() {
       return;
     }
 
+    // ---- Signup flow ----
     const values: SignupValues = { displayName, email, password, dateOfBirth };
     const result = signupSchema.safeParse(values);
     if (!result.success) {
@@ -243,7 +245,18 @@ export default function SignupScreen() {
       return;
     }
 
-    setNotice("Your details are ready, but account creation is not connected yet.");
+    try {
+      const apiResult = await register({
+        displayName: values.displayName,
+        email: values.email,
+        password: values.password,
+        dateOfBirth: values.dateOfBirth,
+      });
+      setNotice(`✅ ${apiResult.user?.displayName ?? "Account created"}`);
+      // TODO: redirect or store token
+    } catch (e: any) {
+      setNotice(`❌ ${e.message || "Registration failed"}`);
+    }
   };
 
   return (
@@ -289,13 +302,13 @@ export default function SignupScreen() {
               <BrandLogo />
 
               <View style={/* { marginTop: wide ? 76 : 44 } */ { marginTop: 20 }}>
-                <Text style={/* [styles.eyebrow, */ { color: colors.primary }]}>
+                <Text style={/* styles.eyebrow, */ { color: colors.primary }]}>
                   {isLogin ? "WELCOME BACK" : "CREATE YOUR ACCOUNT"}
                 </Text>
-                <Text style={/* [styles.heading, */ { color: colors.foreground }]}>
+                <Text style={/* styles.heading, */ { color: colors.foreground }]}>
                   {isLogin ? "Good to have you back." : "Your next good conversation starts here."}
                 </Text>
-                <Text style={/* [styles.description, */ { color: colors.mutedForeground }]}>
+                <Text style={/* styles.description, */ { color: colors.mutedForeground }]}>
                   {isLogin
                     ? "Log in to continue the conversations that matter to you."
                     : "Create a private profile. You choose what to share, and your face is never required."}
@@ -370,7 +383,7 @@ export default function SignupScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={handleSubmit}
+                  onPress={validateAndRegister}
                   style={/* [styles.submitButton, */ { marginTop: 24, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary } ]}
                 >
                   <Text style={/* [styles.submitText, */ { color: "#ffffff", fontSize: 15, lineHeight: 20, fontWeight: "700" }]}>
@@ -471,7 +484,6 @@ const styles = StyleSheet.create({
   },
   submitText: { fontSize: 15, lineHeight: 20, fontWeight: "700" },
   termsText: { textAlign: "center", fontSize: 12, lineHeight: 18 },
-  inlineLink: { fontWeight: "600" },
   notice: { textAlign: "center", marginTop: 8, fontSize: 13, lineHeight: 19 },
   modeLink: { marginTop: 14 },
   modeCopy: { fontSize: 14, lineHeight: 20 },
