@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freendly — Sign Up</title>
+  <meta name="description" content="Freendly — meet and chat with people anonymously." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#35126c',
+              button: '#5c27a1',
+              buttonDark: '#4a1d85',
+              cyan: '#23c5d5',
+              ink: '#140b24'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    html, body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+    .glass { background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(14px); }
+  </style>
+</head>
+<body class="min-h-full bg-[#0d0718] text-white antialiased">
+  <div class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-10">
+    <div class="w-full max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-[#160d29] shadow-2xl shadow-black/50 grid md:grid-cols-2">
+
+      <!-- Welcome panel -->
+      <aside class="relative hidden md:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-bg via-[#42167d] to-brand-button p-10">
+        <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-brand-cyan/20 blur-3xl"></div>
+        <div class="absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
+
+        <div class="relative">
+          <div class="flex items-center gap-3">
+            <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+              <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+            </div>
+            <span class="text-xl font-extrabold tracking-tight">Freendly</span>
+          </div>
+
+          <h1 class="mt-12 text-4xl font-extrabold leading-tight tracking-tight">
+            Find your people,<br />
+            <span class="text-brand-cyan">anonymously.</span>
+          </h1>
+          <p class="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
+            Meet new people who get you. No names, no pressure — just real conversations in a space built for you.
+          </p>
+
+          <ul class="mt-8 space-y-4 text-sm text-white/85">
+            <li class="flex items-start gap-3">
+              <span class="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-cyan/20 text-brand-cyan">✓</span>
+              <span><strong class="font-semibold text-white">Anonymous by default</strong> — your identity stays yours.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-cyan/20 text-brand-cyan">✓</span>
+              <span><strong class="font-semibold text-white">Smart matching</strong> — connect over what matters to you.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-cyan/20 text-brand-cyan">✓</span>
+              <span><strong class="font-semibold text-white">Safe &amp; moderated</strong> — a community that has your back.</span>
+            </li>
+          </ul>
+        </div>
+
+        <p class="relative mt-10 text-xs text-white/60">© <span id="year"></span> Freendly. Be kind, stay anonymous.</p>
+      </aside>
+
+      <!-- Auth panel -->
+      <main class="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
+        <div class="mb-8 flex items-center gap-3 md:hidden">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-button ring-1 ring-white/10">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+          </div>
+          <span class="text-lg font-extrabold tracking-tight">Freendly</span>
+        </div>
+
+        <!-- Mode switch -->
+        <div class="mb-8 inline-flex rounded-2xl border border-white/10 bg-white/5 p-1" role="tablist" aria-label="Choose sign up or log in">
+          <button id="tab-signup" type="button" role="tab" aria-selected="true" class="flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition bg-brand-button text-white shadow-lg shadow-brand-button/30">
+            Sign up
+          </button>
+          <button id="tab-login" type="button" role="tab" aria-selected="false" class="flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition text-white/70 hover:text-white">
+            Log in
+          </button>
+        </div>
+
+        <h2 id="form-title" class="text-2xl font-extrabold tracking-tight sm:text-3xl">Create your account</h2>
+        <p id="form-subtitle" class="mt-2 text-sm text-white/65">Join Freendly and start meeting people as yourself — anonymously.</p>
+
+        <form id="auth-form" class="mt-8 space-y-5" novalidate>
+          <!-- Display name -->
+          <div id="field-displayName" class="space-y-2">
+            <label for="displayName" class="block text-sm font-medium text-white/90">Display name</label>
+            <input
+              id="displayName"
+              name="displayName"
+              type="text"
+              autocomplete="nickname"
+              placeholder="e.g. midnight_owl"
+              class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-brand-cyan focus:ring-2 focus:ring-brand-cyan/30"
+            />
+            <p id="error-displayName" class="hidden text-xs font-medium text-rose-400"></p>
+          </div>
+
+          <!-- Email -->
+          <div id="field-email" class="space-y-2">
+            <label for="email" class="block text-sm font-medium text-white/90">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-brand-cyan focus:ring-2 focus:ring-brand-cyan/30"
+            />
+            <p id="error-email" class="hidden text-xs font-medium text-rose-400"></p>
+          </div>
+
+          <!-- Password -->
+          <div id="field-password" class="space-y-2">
+            <label for="password" class="block text-sm font-medium text-white/90">Password</label>
+            <div class="relative">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+                class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 pr-12 text-sm text-white placeholder-white/35 outline-none transition focus:border-brand-cyan focus:ring-2 focus:ring-brand-cyan/30"
+              />
+              <button
+                id="toggle-password"
+                type="button"
+                aria-label="Show password"
+                class="absolute inset-y-0 right-0 flex items-center px-4 text-xs font-semibold text-white/60 transition hover:text-white"
+              >
+                Show
+              </button>
+            </div>
+            <p id="error-password" class="hidden text-xs font-medium text-rose-400"></p>
+            <p id="hint-password" class="text-xs text-white/45">Use 8+ characters with upper, lower and a number.</p>
+          </div>
+
+          <!-- Date of birth -->
+          <div id="field-dateOfBirth" class="space-y-2">
+            <label for="dateOfBirth" class="block text-sm font-medium text-white/90">Date of birth</label>
+            <input
+              id="dateOfBirth"
+              name="dateOfBirth"
+              type="text"
+              inputmode="numeric"
+              autocomplete="bday"
+              placeholder="dd/mm/yyyy"
+              class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-brand-cyan focus:ring-2 focus:ring-brand-cyan/30"
+            />
+            <p id="error-dateOfBirth" class="hidden text-xs font-medium text-rose-400"></p>
+            <p id="hint-dateOfBirth" class="text-xs text-white/45">You must be at least 13 years old to join.</p>
+          </div>
+
+          <!-- Form-level message -->
+          <div id="form-message" class="hidden rounded-xl border px-4 py-3 text-sm" role="status" aria-live="polite"></div>
+
+          <button
+            id="submit-button"
+            type="submit"
+            class="group relative flex w-full items-center justify-center gap-2 rounded-xl bg-brand-button px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-button/30 transition hover:bg-brand-buttonDark focus:outline-none focus:ring-2 focus:ring-brand-cyan/50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span id="submit-label">Create account</span>
+            <svg id="submit-spinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"></path>
+            </svg>
+          </button>
+        </form>
+
+        <p id="switch-hint" class="mt-6 text-center text-sm text-white/60">
+          Already have an account?
+          <button id="switch-link" type="button" class="font-semibold text-brand-cyan transition hover:text-white">Log in</button>
+        </p>
+
+        <p class="mt-8 text-center text-[11px] leading-relaxed text-white/35">
+          By continuing you agree to Freendly's Terms and Privacy Policy.
+        </p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Point this at your deployed backend (e.g. https://api.freendly.app).
+      // If it is not reachable, the preview still validates the form and shows a demo success message.
+      var API_URL = window.FREENDLY_API_URL || 'http://localhost:3000';
+
+      var mode = 'signup';
+      var state = { loading: false };
+
+      var form = document.getElementById('auth-form');
+      var title = document.getElementById('form-title');
+      var subtitle = document.getElementById('form-subtitle');
+      var tabSignup = document.getElementById('tab-signup');
+      var tabLogin = document.getElementById('tab-login');
+      var submitButton = document.getElementById('submit-button');
+      var submitLabel = document.getElementById('submit-label');
+      var submitSpinner = document.getElementById('submit-spinner');
+      var formMessage = document.getElementById('form-message');
+      var switchHint = document.getElementById('switch-hint');
+      var switchLink = document.getElementById('switch-link');
+      var passwordInput = document.getElementById('password');
+      var togglePassword = document.getElementById('toggle-password');
+      var hintPassword = document.getElementById('hint-password');
+
+      var fieldIds = ['displayName', 'email', 'password', 'dateOfBirth'];
+
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      function setMessage(text, type) {
+        if (!text) {
+          formMessage.className = 'hidden rounded-xl border px-4 py-3 text-sm';
+          formMessage.textContent = '';
+          return;
+        }
+        var styles = {
+          success: 'rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-300',
+          error: 'rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-300',
+          info: 'rounded-xl border border-brand-cyan/30 bg-brand-cyan/10 px-4 py-3 text-sm text-brand-cyan'
+        };
+        formMessage.className = styles[type] || styles.info;
+        formMessage.textContent = text;
+      }
+
+      function setFieldError(name, message) {
+        var errorEl = document.getElementById('error-' + name);
+        var input = document.getElementById(name);
+        if (!errorEl || !input) return;
+        if (message) {
+          errorEl.textContent = message;
+          errorEl.classList.remove('hidden');
+          input.classList.add('border-rose-400/70');
+          input.classList.remove('border-white/10');
+        } else {
+          errorEl.textContent = '';
+          errorEl.classList.add('hidden');
+          input.classList.remove('border-rose-400/70');
+          input.classList.add('border-white/10');
+        }
+      }
+
+      function clearErrors() {
+        fieldIds.forEach(function (id) { setFieldError(id, ''); });
+        setMessage('', 'info');
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        clearErrors();
+        var isSignup = mode === 'signup';
+
+        title.textContent = isSignup ? 'Create your account' : 'Welcome back';
+        subtitle.textContent = isSignup
+          ? 'Join Freendly and start meeting people as yourself — anonymously.'
+          : 'Log in to pick up where you left off.';
+
+        submitLabel.textContent = isSignup ? 'Create account' : 'Log in';
+        tabSignup.className = isSignup
+          ? 'flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition bg-brand-button text-white shadow-lg shadow-brand-button/30'
+          : 'flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition text-white/70 hover:text-white';
+        tabLogin.className = !isSignup
+          ? 'flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition bg-brand-button text-white shadow-lg shadow-brand-button/30'
+          : 'flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition text-white/70 hover:text-white';
+        tabSignup.setAttribute('aria-selected', String(isSignup));
+        tabLogin.setAttribute('aria-selected', String(!isSignup));
+
+        document.getElementById('field-displayName').classList.toggle('hidden', !isSignup);
+        document.getElementById('field-dateOfBirth').classList.toggle('hidden', !isSignup);
+
+        passwordInput.setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+        passwordInput.placeholder = isSignup ? 'At least 8 characters' : 'Your password';
+        hintPassword.classList.toggle('hidden', !isSignup);
+
+        document.getElementById('hint-dateOfBirth').classList.toggle('hidden', !isSignup);
+
+        switchHint.innerHTML = isSignup
+          ? 'Already have an account? <button id="switch-link" type="button" class="font-semibold text-brand-cyan transition hover:text-white">Log in</button>'
+          : 'New to Freendly? <button id="switch-link" type="button" class="font-semibold text-brand-cyan transition hover:text-white">Sign up</button>';
+        document.getElementById('switch-link').addEventListener('click', function () {
+          setMode(isSignup ? 'login' : 'signup');
+        });
+
+        form.reset();
+        passwordInput.type = 'password';
+        togglePassword.textContent = 'Show';
+        togglePassword.setAttribute('aria-label', 'Show password');
+      }
+
+      function parseDate(value) {
+        var match = String(value || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+        if (!match) return null;
+        var day = Number(match[1]);
+        var month = Number(match[2]);
+        var year = Number(match[3]);
+        var date = new Date(year, month - 1, day);
+        if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+        return date;
+      }
+
+      function ageFrom(date) {
+        var today = new Date();
+        var age = today.getFullYear() - date.getFullYear();
+        var m = today.getMonth() - date.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < date.getDate())) age--;
+        return age;
+      }
+
+      function validateSignup(values) {
+        var errors = {};
+
+        var name = values.displayName.trim();
+        if (!name) {
+          errors.displayName = 'Display name is required.';
+        } else if (name.length < 3 || name.length > 20) {
+          errors.displayName = 'Use 3–20 characters.';
+        } else if (!/^[a-zA-Z0-9_ ]+$/.test(name)) {
+          errors.displayName = 'Only letters, numbers, spaces and underscores.';
+        }
+
+        if (!values.email.trim()) {
+          errors.email = 'Email is required.';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+          errors.email = 'Enter a valid email address.';
+        }
+
+        if (!values.password) {
+          errors.password = 'Password is required.';
+        } else if (values.password.length < 8) {
+          errors.password = 'Password must be at least 8 characters.';
+        } else if (!/[A-Z]/.test(values.password) || !/[a-z]/.test(values.password) || !/\d/.test(values.password)) {
+          errors.password = 'Include upper and lower case letters and a number.';
+        }
+
+        var dob = parseDate(values.dateOfBirth);
+        if (!values.dateOfBirth.trim()) {
+          errors.dateOfBirth = 'Date of birth is required.';
+        } else if (!dob) {
+          errors.dateOfBirth = 'Use the format dd/mm/yyyy.';
+        } else if (ageFrom(dob) < 13) {
+          errors.dateOfBirth = 'You must be at least 13 years old.';
+        } else if (dob > new Date()) {
+          errors.dateOfBirth = 'Date of birth cannot be in the future.';
+        }
+
+        return errors;
+      }
+
+      function validateLogin(values) {
+        var errors = {};
+        if (!values.email.trim()) {
+          errors.email = 'Email is required.';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+          errors.email = 'Enter a valid email address.';
+        }
+        if (!values.password) {
+          errors.password = 'Password is required.';
+        }
+        return errors;
+      }
+
+      function setLoading(loading) {
+        state.loading = loading;
+        submitButton.disabled = loading;
+        submitSpinner.classList.toggle('hidden', !loading);
+        submitLabel.textContent = loading
+          ? (mode === 'signup' ? 'Creating account…' : 'Logging in…')
+          : (mode === 'signup' ? 'Create account' : 'Log in');
+      }
+
+      async function submitToApi(path, payload) {
+        var response = await fetch(API_URL + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var data = null;
+        try { data = await response.json(); } catch (e) { /* non-JSON response */ }
+        if (!response.ok) {
+          var message = (data && (data.message || data.error)) || ('Request failed with status ' + response.status);
+          throw new Error(message);
+        }
+        return data || {};
+      }
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (state.loading) return;
+
+        clearErrors();
+        var values = {
+          displayName: document.getElementById('displayName').value,
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+          dateOfBirth: document.getElementById('dateOfBirth').value
+        };
+
+        var errors = mode === 'signup' ? validateSignup(values) : validateLogin(values);
+        var firstError = null;
+        Object.keys(errors).forEach(function (key) {
+          setFieldError(key, errors[key]);
+          if (!firstError) firstError = key;
+        });
+        if (firstError) {
+          document.getElementById(firstError).focus();
+          return;
+        }
+
+        setLoading(true);
+        try {
+          if (mode === 'signup') {
+            var payload = {
+              displayName: values.displayName.trim(),
+              email: values.email.trim().toLowerCase(),
+              password: values.password,
+              dateOfBirth: values.dateOfBirth.trim()
+            };
+            await submitToApi('/auth/register', payload);
+            setMessage('Account created successfully. Welcome to Freendly!', 'success');
+          } else {
+            await submitToApi('/auth/login', {
+              email: values.email.trim().toLowerCase(),
+              password: values.password
+            });
+            setMessage('Logged in successfully. Welcome back!', 'success');
+          }
+        } catch (error) {
+          if (error && error.name === 'TypeError') {
+            // Network error: backend not reachable from this preview deployment.
+            setMessage(
+              'Preview mode: form validated successfully. The backend at ' + API_URL +
+              ' is not reachable from this deployment, so no account was created. ' +
+              'Set window.FREENDLY_API_URL to your deployed API URL to enable real submissions.',
+              'info'
+            );
+          } else {
+            setMessage((error && error.message) || 'Something went wrong. Please try again.', 'error');
+          }
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      togglePassword.addEventListener('click', function () {
+        var show = passwordInput.type === 'password';
+        passwordInput.type = show ? 'text' : 'password';
+        togglePassword.textContent = show ? 'Hide' : 'Show';
+        togglePassword.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+
+      tabSignup.addEventListener('click', function () { setMode('signup'); });
+      tabLogin.addEventListener('click', function () { setMode('login'); });
+      document.getElementById('switch-link').addEventListener('click', function () {
+        setMode(mode === 'signup' ? 'login' : 'signup');
+      });
+
+      // Clear a field's error as the user edits it.
+      fieldIds.forEach(function (id) {
+        var input = document.getElementById(id);
+        if (!input) return;
+        input.addEventListener('input', function () { setFieldError(id, ''); });
+      });
+
+      setMode('signup');
+    })();
+  </script>
+</body>
+</html>
