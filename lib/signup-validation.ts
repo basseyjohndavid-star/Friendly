@@ -3,8 +3,7 @@ import { z } from "zod";
 /** Parse a dd/mm/yyyy (also dd-mm-yyyy or dd.mm.yyyy) date. Returns null for impossible dates. */
 function parseBirthday(value: string): Date | null {
   const clean = value.replace(/\s/g, "");
-  const match = clean.match(/^(\d{2})[\/\-.](
-\d{2})[\/\-.](\d{4})$/);
+  const match = clean.match(/^(\d{2})[\/\-.](\d{2})[\/\-.](\d{4})$/);
   if (!match) return null;
 
   const day = Number(match[1]);
