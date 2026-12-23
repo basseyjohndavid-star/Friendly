@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "wouter";
 
 export default function Landing() {
   return (
@@ -15,14 +16,9 @@ export default function Landing() {
           <p className="text-gray-400">
             We’re built for Nigeria‑first connection, pseudonymous by default, and safety‑first at every step.
           </p>
-          <button
-            className="mt-6 rounded bg-indigo-600 px-6 py-3 text-lg font-medium text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-            onClick={() => {
-              if (typeof window !== "undefined") window.location.href = "/login";
-            }}
-          >
+          <Link to="/login" className="mt-6 rounded bg-indigo-600 px-6 py-3 text-lg font-medium text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
             Get Started
-          </button>
+          </Link>
         </section>
       </main>
     </div>
