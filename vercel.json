@@ -1,7 +1,4 @@
 {
   "buildCommand": "expo export --platform web",
-  "output": "out",
-  "routes": {
-    "/(.*)": "/index.html"
-  }
+  "output": "out"
 }
