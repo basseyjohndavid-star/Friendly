@@ -17,7 +17,9 @@ export default function Landing() {
           </p>
           <button
             className="mt-6 rounded bg-indigo-600 px-6 py-3 text-lg font-medium text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-            onClick={() => alert("Navigate to Signup")}
+            onClick={() => {
+              if (typeof window !== "undefined") window.location.href = "/login";
+            }}
           >
             Get Started
           </button>
