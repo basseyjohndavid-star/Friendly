@@ -1,6 +1,44 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+
+// Use the native fetch from React Native (or the global fetch in Expo web)
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://api.freendly.app";
 
 export default function VoiceCall() {
+  const [token, setToken] = useState<string | null>(null);
+  const [joined, setJoined] = useState(false);
+
+  useEffect(() => {
+    async function join() {
+      // Replace with the real conversation ID you have in context
+      const convId = "current-conversation-id";
+      try {
+        const res = await fetch(`${API_BASE}/conversations/${convId}/voice-invites/${convId}/accept`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        const data = await res.json();
+        setToken(data.token ?? null);
+        setJoined(true);
+      } catch (e) {
+        console.error("Failed to join voice call", e);
+      }
+    }
+    join();
+  }, []);
+
+  if (!joined) {
+    return placeholderUI();
+  }
+
+  // In a real app you would mount the LiveKit React SDK here:
+  // import { LiveKitRoom } from "livekit-react";
+  // <LiveKitRoom token={token} room="freendly-room" />
+  return <div>LiveKit room mounted (token present)</div>;
+}
+
+function placeholderUI() {
   return (
     <div className="min-h-screen bg-gray-900 text-white font-sans">
       <header className="border-b border-gray-700 pb-4">
