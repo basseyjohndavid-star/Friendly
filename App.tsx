@@ -1,8 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import Landing from "./pages/Landing";
+import Register from "./pages/Register";
+import VoiceCall from "./pages/VoiceCall";
 import SignupScreen from "./components/SignupScreen";
 
 function useWebInputReset() {
@@ -29,8 +32,36 @@ function useWebInputReset() {
 export default function App() {
   useWebInputReset();
 
+  // simple client‑side router for the web build
+  const [path, setPath] = useState("/");
+
+  useEffect(() => {
+    const updatePath = () => {
+      setPath(window.location.pathname || "/");
+    };
+    updatePath();
+    window.addEventListener("popstate", updatePath);
+    return () => {
+      window.removeEventListener("popstate", updatePath);
+    };
+  }, []);
+
+  const renderScreen = () => {
+    switch (path) {
+      case "/":
+        return <Landing />;
+      case "/register":
+        return <Register />;
+      case "/call":
+        return <VoiceCall />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <SafeAreaProvider>
+      {renderScreen()}
       <SignupScreen />
       <StatusBar style="light" />
     </SafeAreaProvider>
