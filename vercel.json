@@ -1,4 +1,7 @@
 {
-  "buildCommand": "expo export --platform web",
-  "output": "out"
+  "buildCommand": "expo export --platform web --output-dir out",
+  "outputDirectory": "out",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
