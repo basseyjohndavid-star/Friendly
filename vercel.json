@@ -1,11 +1,7 @@
 {
-  "buildCommand": "npm run build",
-  "installCommand": "npm install",
-  "outputDirectory": "dist",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
+  "buildCommand": "expo export --platform web",
+  "output": "out",
+  "routes": {
+    "/(.*)": "/index.html"
+  }
 }
