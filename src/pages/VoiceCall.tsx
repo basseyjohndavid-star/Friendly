@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
+// LiveKit React SDK – added via `livekit-react` in package.json
+import { LiveKitRoom } from "livekit-react";
 
-// Use the native fetch from React Native (or the global fetch in Expo web)
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://api.freendly.app";
 
 export default function VoiceCall() {
   const [token, setToken] = useState<string | null>(null);
-  const [joined, setJoined] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     async function join() {
@@ -20,7 +21,7 @@ export default function VoiceCall() {
         });
         const data = await res.json();
         setToken(data.token ?? null);
-        setJoined(true);
+        setReady(true);
       } catch (e) {
         console.error("Failed to join voice call", e);
       }
@@ -28,14 +29,18 @@ export default function VoiceCall() {
     join();
   }, []);
 
-  if (!joined) {
+  if (!ready) {
     return placeholderUI();
   }
 
-  // In a real app you would mount the LiveKit React SDK here:
-  // import { LiveKitRoom } from "livekit-react";
-  // <LiveKitRoom token={token} room="freendly-room" />
-  return <div>LiveKit room mounted (token present)</div>;
+  // When the token is available, mount the LiveKit room
+  return (
+    <LiveKitRoom
+      token={token}
+      room="freendly-room"
+      // optional: you can customise audio/video tracks here
+    />
+  );
 }
 
 function placeholderUI() {
