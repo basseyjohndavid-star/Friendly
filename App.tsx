@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import Landing from "./pages/Landing";
 import Register from "./pages/Register";
 import VoiceCall from "./pages/VoiceCall";
+import Queue from "./pages/Queue";
 import SignupScreen from "./components/SignupScreen";
 
 function useWebInputReset() {
@@ -29,10 +30,18 @@ function useWebInputReset() {
   }, []);
 }
 
+function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem("freendly_token");
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   useWebInputReset();
 
-  // simple client‑side router for the web build
   const [path, setPath] = useState("/");
 
   useEffect(() => {
@@ -46,23 +55,49 @@ export default function App() {
     };
   }, []);
 
+  const navigate = (to: string) => {
+    if (typeof window !== "undefined") {
+      window.history.pushState({}, "", to);
+      setPath(to);
+    }
+  };
+
+  const handleAuthSuccess = (token?: string) => {
+    if (token && typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("freendly_token", token);
+      } catch {
+        // ignore storage failures
+      }
+    }
+    navigate("/queue");
+  };
+
+  const token = getStoredToken();
+
   const renderScreen = () => {
+    if (path === "/" || path === "/login") {
+      if (token && path === "/") return <Queue />;
+      return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
+    }
+
     switch (path) {
-      case "/":
+      case "/landing":
         return <Landing />;
       case "/register":
         return <Register />;
+      case "/queue":
+        return <Queue />;
       case "/call":
         return <VoiceCall />;
       default:
-        return null;
+        return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
     }
   };
 
   return (
     <SafeAreaProvider>
       {renderScreen()}
-      <SignupScreen />
       <StatusBar style="light" />
     </SafeAreaProvider>
   );
