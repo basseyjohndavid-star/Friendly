@@ -202,7 +202,7 @@ function WelcomePanel({
           style={styles.wavyEdge}
         >
           <Path
-            d="M0 0 H86 C56 42 57 133 37 187 C18 238 8 273 18 316 C33 381 46 421 22 478 C1 529 6 583 24 637 C48 707 70 749 68 806 C65 875 48 949 86 1000 H0 Z"
+            d="M0 0 H86 C56 42 57 133 37 187 C18 238 8 273 18 316 C33 381 45 421 22 478 C1 529 6 583 24 637 C48 707 70 749 68 806 C65 875 48 949 86 1000 H0 Z"
             fill={surfaceColor}
           />
         </Svg>
@@ -242,7 +242,7 @@ function WelcomePanel({
   );
 }
 
-export default function SignupScreen() {
+export default function SignupScreen({ onAuthSuccess }: { onAuthSuccess?: (token?: string) => void } = {}) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -291,8 +291,17 @@ export default function SignupScreen() {
 
       setSubmitting(true);
       try {
-        await login({ email: result.data.email, password: result.data.password });
+        const response = await login({ email: result.data.email, password: result.data.password });
+        const token = response?.token;
+        if (token && typeof window !== "undefined") {
+          try {
+            window.localStorage.setItem("freendly_token", token);
+          } catch {
+            // ignore storage failures
+          }
+        }
         setNotice({ tone: "success", text: "Logged in successfully. Welcome back!" });
+        onAuthSuccess?.(token);
       } catch (error) {
         setNotice(describeError(error, "Login failed"));
       } finally {
@@ -317,11 +326,20 @@ export default function SignupScreen() {
     setSubmitting(true);
     try {
       const apiResult = await register({ ...result.data });
+      const token = apiResult?.token;
+      if (token && typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("freendly_token", token);
+        } catch {
+          // ignore storage failures
+        }
+      }
       const name = apiResult.user?.displayName;
       setNotice({
         tone: "success",
         text: name ? `Account created — welcome, ${name}!` : "Account created. Welcome to Freendly!",
       });
+      onAuthSuccess?.(token);
     } catch (error) {
       setNotice(describeError(error, "Registration failed"));
     } finally {
