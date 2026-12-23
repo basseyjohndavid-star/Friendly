@@ -1,4 +1,14 @@
 import React, { useState } from "react";
+import { register } from "../lib/api";
+
+const purposes = [
+  "Just Talk",
+  "Make Friends",
+  "Deep Conversation",
+  "Entertainment",
+  "Need someone to listen",
+  "Nigerian Lounge",
+];
 
 export default function Register() {
   const [email, setEmail] = useState("");
@@ -7,24 +17,30 @@ export default function Register() {
   const [verification, setVerification] = useState<boolean | null>(null);
   const [purpose, setPurpose] = useState<string | null>(null);
 
-  const purposes = [
-    "Just Talk",
-    "Make Friends",
-    "Deep Conversation",
-    "Entertainment",
-    "Need someone to listen",
-    "Nigerian Lounge",
-  ];
-
-  const handleSubmit = () => {
-    // Simple validation
+  const handleSubmit = async () => {
     if (!email || !password || !dob) {
-      alert("Please fill all fields");
+      alert("Please fill all required fields");
       return;
     }
-    // In a real app you would call the auth API here
-    console.log("Register payload:", { email, password, dob, verification, purpose });
-    alert("Registration request would be sent to the backend");
+    const payload = {
+      email,
+      password,
+      dateOfBirth: dob, // dd/MM/yyyy
+      verification: verification ?? false,
+      purpose,
+    };
+    try {
+      const response = await register(payload);
+      console.log("Register response:", response);
+      if (response.success) {
+        alert("Registration successful! Please verify your email.");
+        // Optionally navigate elsewhere
+      } else {
+        alert(response.error || "Registration failed");
+      }
+    } catch (err: any) {
+      alert(err?.message || "Something went wrong");
+    }
   };
 
   return (
