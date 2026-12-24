@@ -3,7 +3,8 @@ import React, { useState, useEffect } from "react";
 import { LiveKitRoom } from "@livekit/react-components";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://api.freendly.app";
-const LIVEKIT_URL = process.env.EXPO_PUBLIC_LIVEKIT_URL || "wss://your-livekit-server.com";
+// LiveKit Cloud project URL (set EXPO_PUBLIC_LIVEKIT_URL in Vercel for prod)
+const LIVEKIT_URL = process.env.EXPO_PUBLIC_LIVEKIT_URL || "wss://freendly-ugqrdj7x.livekit.cloud";
 
 // ---------------------------------------------------
 // VoiceCall – joins a LiveKit room after accepting a voice invite
