@@ -1,85 +1,131 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView, View, Text, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 
-type QueueProps = {
-  onJoinCall?: () => void;
-};
+// Theme import (two‑line starter)
+import { getTheme, applyTheme } from "theme-factory";
+const theme = getTheme("Arctic Frost");
+applyTheme(theme);
 
-export default function Queue({ onJoinCall }: QueueProps) {
+interface MatchItem {
+  id: string;
+  name: string;
+  position: number;
+}
+
+export default function QueueScreen({ navigation }: { navigation: any }) {
+  const [queue, setQueue] = React.useState<MatchItem[]>([]);
+  const [myPosition, setMyPosition] = React.useState<number | null>(null);
+
+  // Mock data – replace with real API call later
+  React.useEffect(() => {
+    const mock: MatchItem[] = [
+      { id: "1", name: "Alice", position: 3 },
+      { id: "2", name: "Bob", position: 7 },
+    ];
+    setQueue(mock);
+    setMyPosition(5); // example position
+  }, []);
+
+  const cancelMatching = () => {
+    // TODO: call API to cancel
+    alert("Matching cancelled");
+  };
+
+  const broadenPreferences = () => {
+    // TODO: broaden search criteria
+    alert("Preferences broadened");
+  };
+
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>You're in the queue</Text>
-        <Text style={styles.subtitle}>
-          We're finding someone who matches your vibe. Hang tight — this usually takes less than a minute.
-        </Text>
-        <View style={styles.dot} />
-        <Text style={styles.status}>Waiting for a match…</Text>
-        <Pressable
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={onJoinCall}
-        >
-          <Text style={styles.buttonText}>Join voice room</Text>
-        </Pressable>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>You're in the match queue</Text>
+        <Text style={styles.subtitle}>Waiting for a compatible partner…</Text>
       </View>
-    </View>
+
+      <ScrollView contentContainerStyle={styles.list}>
+        {queue.map((user) => (
+          <View key={user.id} style={styles.userRow}>
+            <Text style={styles.userName}>{user.name}</Text>
+            <Text style={styles.position}>Position {user.position}</Text>
+          </View>
+        ))}
+      </ScrollView>
+
+      {myPosition !== null && (
+        <View style={styles.myInfo}>
+          <Text>Your position: {myPosition}</Text>
+        </View>
+      )}
+
+      <View style={actions}>
+        <Pressable title="Cancel" onPress={cancelMatching} style={styles.button} />
+        <Pressable title="Broaden preferences" onPress={broadenPreferences} style={styles.button} />
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0f0c1e",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
+    backgroundColor: "var(--bg-primary)",
+    color: "var(--text-primary)",
   },
-  card: {
-    width: "100%",
-    maxWidth: 420,
-    backgroundColor: "#17132B",
-    borderRadius: 32,
-    padding: 32,
-    borderWidth: 1,
-    borderColor: "#4A4270",
+  header: {
+    padding: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: "var(--border-color)",
   },
   title: {
-    color: "#F3F0FF",
-    fontSize: 28,
-    fontWeight: "700",
-    marginBottom: 12,
+    fontFamily: "var(--font-display)",
+    fontSize: 22,
+    marginBottom: 4,
   },
   subtitle: {
-    color: "#A79FCB",
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 24,
+    fontFamily: "var(--font-body)",
+    fontSize: 14,
+    color: "var(--text-secondary)",
   },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#7C5CFF",
-    alignSelf: "center",
-    marginBottom: 12,
+  list: {
+    padding: 24,
   },
-  status: {
-    color: "#F3F0FF",
+  userRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    padding: 8,
+    backgroundColor: "var(--card-bg)",
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  userName: {
+    fontFamily: "var(--font-body)",
     fontSize: 16,
-    textAlign: "center",
+    color: "var(--text-primary)",
+  },
+  position: {
+    fontFamily: "var(--font-body)",
+    fontSize: 14,
+    color: "var(--text-secondary)",
+  },
+  myInfo: {
+    padding: 16,
+    backgroundColor: "var(--card-bg)",
+    borderRadius: 8,
+    marginBottom: 24,
+    alignItems: "center",
+  },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
     marginBottom: 24,
   },
   button: {
-    backgroundColor: "#7C5CFF",
-    borderRadius: 999,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  buttonPressed: { opacity: 0.78 },
-  buttonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "600",
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    backgroundColor: "var(--button-bg)",
+    borderRadius: 8,
   },
 });
