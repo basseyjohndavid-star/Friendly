@@ -3,10 +3,10 @@ import { Platform } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import Landing from "./pages/Landing";
-import Register from "./pages/Register";
-import VoiceCall from "./pages/VoiceCall";
-import Queue from "./pages/Queue";
+import Landing from "./src/pages/Landing";
+import Register from "./src/pages/Register";
+import VoiceCall from "./src/pages/VoiceCall";
+import Queue from "./src/pages/Queue";
 import SignupScreen from "./components/SignupScreen";
 
 function useWebInputReset() {
@@ -77,17 +77,17 @@ export default function App() {
 
   const renderScreen = () => {
     if (path === "/" || path === "/login") {
-      if (token && path === "/") return <Queue />;
+      if (token && path === "/") return <Queue onJoinCall={() => navigate("/call")} />;
       return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
     }
 
     switch (path) {
       case "/landing":
-        return <Landing />;
+        return <Landing onGetStarted={() => navigate("/login")} />;
       case "/register":
-        return <Register />;
+        return <Register onRegistered={() => navigate("/queue")} />;
       case "/queue":
-        return <Queue />;
+        return <Queue onJoinCall={() => navigate("/call")} />;
       case "/call":
         return <VoiceCall />;
       default:

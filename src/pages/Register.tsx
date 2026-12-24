@@ -1,5 +1,16 @@
 import React, { useState } from "react";
-import { register } from "../lib/api";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import { register } from "../../lib/api";
+import type { RegisterPayload } from "../../lib/api";
 
 const purposes = [
   "Just Talk",
@@ -10,133 +21,195 @@ const purposes = [
   "Nigerian Lounge",
 ];
 
-export default function Register() {
+type RegisterProps = {
+  onRegistered?: () => void;
+};
+
+export default function Register({ onRegistered }: RegisterProps) {
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [dob, setDob] = useState("");
-  const [verification, setVerification] = useState<boolean | null>(null);
+  const [verification, setVerification] = useState(false);
   const [purpose, setPurpose] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    if (!email || !password || !dob) {
-      alert("Please fill all required fields");
+    setNotice(null);
+    if (!displayName.trim() || !email.trim() || !password || !dob.trim()) {
+      setNotice("Please fill all required fields.");
       return;
     }
-    const payload = {
-      email,
+
+    const payload: RegisterPayload = {
+      displayName: displayName.trim(),
+      email: email.trim(),
       password,
-      dateOfBirth: dob, // dd/MM/yyyy
-      verification: verification ?? false,
-      purpose,
+      dateOfBirth: dob.trim(),
     };
+
+    setSubmitting(true);
     try {
       const response = await register(payload);
-      console.log("Register response:", response);
-      if (response.success) {
-        alert("Registration successful! Please verify your email.");
-        // Optionally navigate elsewhere
-      } else {
-        alert(response.error || "Registration failed");
+      if (response.success === false) {
+        setNotice(response.error || response.message || "Registration failed");
+        return;
       }
-    } catch (err: any) {
-      alert(err?.message || "Something went wrong");
+      if (response.token && typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("freendly_token", response.token);
+        } catch {
+          // ignore storage failures
+        }
+      }
+      setNotice("Registration successful! Please verify your email.");
+      onRegistered?.();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Something went wrong";
+      setNotice(message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white font-sans">
-      <header className="border-b border-gray-700 pb-4">
-        <h1 className="text-3xl font-bold">Freendly – Register</h1>
-      </header>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.header}>
+        <Text style={styles.brand}>Freendly – Register</Text>
+      </View>
 
-      <main className="max-w-2xl mx-auto p-6">
-        <form className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium mb-2" htmlFor="email">
-              Email address
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              className="appearance-none rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              required
-            />
-          </div>
+      <View style={styles.form}>
+        <Text style={styles.label}>Display name</Text>
+        <TextInput
+          style={styles.input}
+          value={displayName}
+          onChangeText={setDisplayName}
+          placeholder="Name people can call you"
+          placeholderTextColor="#6b7280"
+          autoCapitalize="words"
+        />
 
-          <div>
-            <label className="block text-sm font-medium mb-2" htmlFor="password">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              className="appearance-none rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              required
-            />
-          </div>
+        <Text style={styles.label}>Email address</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          placeholderTextColor="#6b7280"
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
 
-          <div>
-            <label className="block text-sm font-medium mb-2" htmlFor="dob">
-              Date of birth (DD/MM/YYYY)
-            </label>
-            <input
-              id="dob"
-              type="text"
-              value={dob}
-              onChange={e => setDob(e.target.value)}
-              className="appearance-none rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              placeholder="dd/mm/yyyy"
-              required
-            />
-          </div>
+        <Text style={styles.label}>Password</Text>
+        <TextInput
+          style={styles.input}
+          value={password}
+          onChangeText={setPassword}
+          placeholder="Create a password"
+          placeholderTextColor="#6b7280"
+          secureTextEntry
+          autoCapitalize="none"
+        />
 
-          <div>
-            <label className="block text-sm font-medium mb-2" htmlFor="verification">
-              Verify identity (optional for now)
-            </label>
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                checked={verification ?? false}
-                onChange={e => setVerification(e.target.checked)}
-                className="rounded border-gray-600 focus:ring-indigo-500 data-[state=checked]:bg-indigo-600 data-[state=checked]:focus:ring-3 focus:ring-offset-2"
-              />
-              <span className="text-sm text-gray-300">I have completed verification</span>
-            </div>
-          </div>
+        <Text style={styles.label}>Date of birth (DD/MM/YYYY)</Text>
+        <TextInput
+          style={styles.input}
+          value={dob}
+          onChangeText={setDob}
+          placeholder="dd/mm/yyyy"
+          placeholderTextColor="#6b7280"
+        />
 
-          <div>
-            <label className="block text-sm font-medium mb-2" htmlFor="purpose">
-              Choose a conversation purpose
-            </label>
-            <select
-              id="purpose"
-              value={purpose ?? ""}
-              onChange={e => setPurpose(e.target.value || null)}
-              className="appearance-none rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-            >
-              <option value="">Select a purpose</option>
-              {purposes.map(p => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
+        <View style={styles.toggleRow}>
+          <Switch value={verification} onValueChange={setVerification} />
+          <Text style={styles.toggleLabel}>I have completed verification</Text>
+        </View>
 
-          <button
-            type="submit"
-            className="rounded bg-indigo-600 px-6 py-3 text-lg font-medium text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-            onClick={handleSubmit}
-          >
-            Continue
-          </button>
-        </form>
-      </main>
-    </div>
+        <Text style={styles.label}>Choose a conversation purpose</Text>
+        <View style={styles.chips}>
+          {purposes.map((item) => {
+            const selected = purpose === item;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                onPress={() => setPurpose(item)}
+                style={[styles.chip, selected && styles.chipSelected]}
+              >
+                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                  {item}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={submitting}
+          onPress={handleSubmit}
+          style={({ pressed }) => [
+            styles.submit,
+            pressed && styles.submitPressed,
+            submitting && styles.submitDisabled,
+          ]}
+        >
+          <Text style={styles.submitText}>{submitting ? "Submitting…" : "Continue"}</Text>
+        </Pressable>
+
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      </View>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "#111827" },
+  content: { paddingBottom: 40 },
+  header: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#374151",
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+  },
+  brand: { color: "#ffffff", fontSize: 24, fontWeight: "700" },
+  form: { width: "100%", maxWidth: 672, alignSelf: "center", padding: 24 },
+  label: { color: "#ffffff", fontSize: 14, fontWeight: "500", marginTop: 16, marginBottom: 8 },
+  input: {
+    backgroundColor: "#1f2937",
+    color: "#ffffff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#374151",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 16,
+  },
+  toggleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 },
+  toggleLabel: { color: "#d1d5db", fontSize: 14 },
+  chips: { flexDirection: "row", flexWrap: "wrap" },
+  chip: {
+    borderWidth: 1,
+    borderColor: "#4b5563",
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  chipSelected: { backgroundColor: "#4f46e5", borderColor: "#4f46e5" },
+  chipText: { color: "#d1d5db", fontSize: 14 },
+  chipTextSelected: { color: "#ffffff" },
+  submit: {
+    backgroundColor: "#4f46e5",
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 24,
+  },
+  submitPressed: { opacity: 0.75 },
+  submitDisabled: { opacity: 0.6 },
+  submitText: { color: "#ffffff", fontSize: 18, fontWeight: "600" },
+  notice: { color: "#fbbf24", marginTop: 16, textAlign: "center" },
+});

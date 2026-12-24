@@ -1,7 +1,11 @@
 import React from "react";
-import { StyleSheet, Text, View, Pressable } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-export default function Queue() {
+type QueueProps = {
+  onJoinCall?: () => void;
+};
+
+export default function Queue({ onJoinCall }: QueueProps) {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
@@ -12,12 +16,9 @@ export default function Queue() {
         <View style={styles.dot} />
         <Text style={styles.status}>Waiting for a match…</Text>
         <Pressable
-          style={styles.button}
-          onPress={() => {
-            if (typeof window !== "undefined") {
-              window.location.href = "/call";
-            }
-          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          onPress={onJoinCall}
         >
           <Text style={styles.buttonText}>Join voice room</Text>
         </Pressable>
@@ -75,6 +76,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: "center",
   },
+  buttonPressed: { opacity: 0.78 },
   buttonText: {
     color: "#ffffff",
     fontSize: 16,
