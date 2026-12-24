@@ -77,7 +77,11 @@ export default function App() {
 
   const renderScreen = () => {
     if (path === "/" || path === "/login") {
-      if (token && path === "/") return <Queue onJoinCall={() => navigate("/call")} />;
+      if (token && path === "/") {
+        return (
+          <Landing onGetStarted={() => navigate("/login")} />
+        );
+      }
       return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
     }
 
