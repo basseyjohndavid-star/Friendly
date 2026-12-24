@@ -1,16 +1,20 @@
 import React, { useState, useEffect } from "react";
-// LiveKit React SDK – added via `livekit-react` in package.json
-import { LiveKitRoom } from "livekit-react";
+// LiveKit React SDK – use the new @livekit/react-components package
+import { LiveKitRoom } from "@livekit/react-components";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://api.freendly.app";
+const LIVEKIT_URL = process.env.EXPO_PUBLIC_LIVEKIT_URL || "wss://your-livekit-server.com";
 
+// ---------------------------------------------------
+// VoiceCall – joins a LiveKit room after accepting a voice invite
+// ---------------------------------------------------
 export default function VoiceCall() {
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     async function join() {
-      // Replace with the real conversation ID you have in context
+      // TODO: replace with the real conversation ID from your context/navigation
       const convId = "current-conversation-id";
       try {
         const res = await fetch(`${API_BASE}/conversations/${convId}/voice-invites/${convId}/accept`, {
@@ -36,9 +40,10 @@ export default function VoiceCall() {
   // When the token is available, mount the LiveKit room
   return (
     <LiveKitRoom
+      url={LIVEKIT_URL}
       token={token}
       room="freendly-room"
-      // optional: you can customise audio/video tracks here
+      // optional: customise audio/video tracks here
     />
   );
 }
