@@ -1,5 +1,5 @@
 import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet, Image, Platform } from "react-native";
+import { SafeAreaView, View, Text, Pressable, StyleSheet, TextInput, Image, Platform } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 
 // Theme import (two‑line starter)
@@ -7,42 +7,61 @@ import { getTheme, applyTheme } from "theme-factory";
 const theme = getTheme("Sunset Boulevard");
 applyTheme(theme);
 
-export default function StoriesScreen({ onRecord, onPublish }: { onRecord: () => void; onPublish: (clipUri: string) => void }) {
+export default function StoriesScreen({ onPublish }: { onPublish: (payload: { type: "text" | "voice", content: string }) => void }) {
   const navigation = useNavigation();
-  const [clipUri, setClipUri] = React.useState<string | null>(null);
+  const [text, setText] = React.useState("");
+  const [voiceUri, setVoiceUri] = React.useState<string | null>(null);
   const [recording, setRecording] = React.useState(false);
 
   const startRecording = () => {
     setRecording(true);
-    // TODO: request audio permission, record via expo-av or react-native-track-player
-    setClipUri(`file://${Date.now()}.m4a`);
+    // TODO: request audio permission, record via expo-av; set voiceUri after stop
+    setVoiceUri(`file://${Date.now()}.m4a`);
     setRecording(false);
-    onRecord();
   };
 
-  const publishStory = () => {
-    if (!clipUri) {
-      alert("No clip to publish");
+  const publish = () => {
+    if (text.trim()) {
+      onPublish({ type: "text", content: text });
+      setText("");
+      alert("Text story published");
       return;
     }
-    // TODO: upload to stories API with 24h expiry, audience opt‑in
-    onPublish(clipUri);
-    alert("Story published (will expire in 24 h)");
+    if (voiceUri) {
+      onPublish({ type: "voice", content: voiceUri });
+      setVoiceUri(null);
+      alert("Voice story published (will expire in 24 h)");
+      return;
+    }
+    alert("Add text or record a voice clip before publishing");
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Voice Stories</Text>
-        <Text style={styles.subtitle}>Share a short audio update (max 60 s)</Text>
+        <Text style={styles.subtitle}>Share a short update (text or voice, no video)</Text>
       </View>
 
+      {/* Text input */}
+      <View style={styles.textInputArea}>
+        <TextInput
+          placeholder="What's on your mind?"
+          value={text}
+          onChangeText={setText}
+          style={styles.textInput}
+          returnKeyLabel="done"
+          onSubmitEditing={publish}
+        />
+      </View>
+
+      {/* Voice recorder */}
       <View style={styles.controls}>
-        <Pressable title={recording ? "Recording…" : "Record story"} onPress={startRecording} style={styles.recordBtn} />
-        {clipUri && (
+        <Pressable title={recording ? "Recording…" : "Record voice"} onPress={startRecording} style={styles.recordBtn} />
+        {voiceUri && (
           <View style={styles.preview}>
-            <Image source={{ uri: clipUri }} style={styles.previewImg} />
-            <Pressable title="Publish" onPress={publishStory} style={styles.publishBtn} />
+            <Image source={{ uri: voiceUri }} style={styles.previewImg} />
+            <Pressable title="Publish voice" onPress={publish} style={styles.publishBtn} />
           </View>
         )}
       </View>
@@ -71,6 +90,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "var(--text-secondary)",
   },
+  textInputArea: {
+    padding: 24,
+  },
+  textInput: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: "var(--border-color)",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    backgroundColor: "var(--input-bg)",
+    color: "var(--text-primary)",
+  },
   controls: {
     padding: 24,
     alignItems: "center",
@@ -82,20 +113,21 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   preview: {
-    width: 200,
-    height: 200,
+    width: 180,
+    height: 180,
     borderRadius: 12,
     overflow: "hidden",
     marginTop: 12,
+    backgroundColor: "var(--card-bg)",
   },
   previewImg: {
     width: "100%",
     height: "100%",
   },
   publishBtn: {
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
+    marginTop: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     backgroundColor: "var(--button-bg)",
     borderRadius: 8,
   },
