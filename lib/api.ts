@@ -75,3 +75,20 @@ export async function getCallToken(conversationId: string, authToken: string | n
   }
   return data;
 }
+
+/** Join or check the matching queue (POST), or leave it (DELETE). Requires a login token. */
+export async function matchQueue(
+  method: "POST" | "DELETE",
+  authToken: string | null,
+): Promise<{ conversationId?: string | null }> {
+  const res = await fetch(`${API_URL}/queue`, {
+    method,
+    headers: { Authorization: `Bearer ${authToken ?? ""}` },
+    keepalive: method === "DELETE",
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    throw new Error(data?.error || `Request failed with status ${res.status}`);
+  }
+  return data;
+}

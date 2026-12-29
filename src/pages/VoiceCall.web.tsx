@@ -8,7 +8,7 @@ import { useThemeColors } from "../../lib/theme";
 type Status = "idle" | "connecting" | "connected" | "ended";
 
 /** Audio-only call for one conversation: open /call?conversation=<id>. */
-export default function VoiceCall() {
+export default function VoiceCall({ onFindAnother }: { onFindAnother: () => void }) {
   const colors = useThemeColors();
   const room = useRef<Room | null>(null);
   const [status, setStatus] = useState<Status>("idle");
@@ -41,6 +41,7 @@ export default function VoiceCall() {
       })
       .on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()))
       .on(RoomEvent.Disconnected, () => {
+        if (room.current !== next) return; // we hung up ourselves
         room.current = null;
         setStatus("ended");
       });
@@ -94,10 +95,15 @@ export default function VoiceCall() {
         {status === "connected" ? (
           <>
             {button(muted ? "Unmute" : "Mute", toggleMute, colors.secondary, colors.secondaryForeground)}
-            {button("End call", hangUp, colors.destructive, colors.destructiveForeground)}
+            {button("End call", () => { hangUp(); setStatus("ended"); }, colors.destructive, colors.destructiveForeground)}
           </>
         ) : (
-          button("Join call", join, colors.primary, colors.primaryForeground, !conversationId || status === "connecting")
+          <>
+            {button("Join call", join, colors.primary, colors.primaryForeground, !conversationId || status === "connecting")}
+            {status === "connecting"
+              ? null
+              : button("Find someone else", onFindAnother, colors.secondary, colors.secondaryForeground)}
+          </>
         )}
       </View>
     </View>
