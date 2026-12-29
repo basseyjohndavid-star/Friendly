@@ -8,3 +8,4 @@ web-build/
 *.log
 .DS_Store
 out/
+.claude/settings.local.json
