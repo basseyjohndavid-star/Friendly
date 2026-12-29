@@ -1,11 +1,5 @@
 import React from "react";
 import { SafeAreaView, View, Text, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
-import { useNavigation, useRoute } from "@react-navigation/native";
-
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Arctic Frost");
-applyTheme(theme);
 
 interface MatchItem {
   id: string;
@@ -13,7 +7,7 @@ interface MatchItem {
   position: number;
 }
 
-export default function QueueScreen({ navigation }: { navigation: any }) {
+export default function QueueScreen({ onJoinCall }: { onJoinCall: () => void }) {
   const [queue, setQueue] = React.useState<MatchItem[]>([]);
   const [myPosition, setMyPosition] = React.useState<number | null>(null);
 
@@ -59,9 +53,16 @@ export default function QueueScreen({ navigation }: { navigation: any }) {
         </View>
       )}
 
-      <View style={actions}>
-        <Pressable title="Cancel" onPress={cancelMatching} style={styles.button} />
-        <Pressable title="Broaden preferences" onPress={broadenPreferences} style={styles.button} />
+      <View style={styles.actions}>
+        <Pressable accessibilityRole="button" onPress={cancelMatching} style={styles.button}>
+          <Text>Cancel</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={broadenPreferences} style={styles.button}>
+          <Text>Broaden preferences</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onJoinCall} style={styles.button}>
+          <Text>Voice call</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
