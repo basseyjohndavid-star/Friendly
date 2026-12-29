@@ -1,89 +1,61 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet, TextInput } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Forest Canopy");
-applyTheme(theme);
+import DateOfBirthInput from "../../components/DateOfBirthInput";
+import { Button, Header, Screen } from "../../components/ui";
+import { signupSchema } from "../../lib/signup-validation";
+import { space, useThemeColors } from "../../lib/theme";
 
-export default function AgeGate({ onContinue }: { onContinue: () => void }) {
-  const navigation = useNavigation();
-  const [dob, setDob] = React.useState("");
+export default function AgeGate({ onContinue, onBack }: { onContinue: (dob: string) => void; onBack: () => void }) {
+  const colors = useThemeColors();
+  const [dob, setDob] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const handleContinue = () => {
-    // TODO: validate DOB, store segment, then navigate
-    onContinue();
+    const result = signupSchema.shape.dateOfBirth.safeParse(dob);
+    if (!result.success) {
+      setError(result.error.issues[0]?.message ?? "Enter a valid date of birth.");
+      return;
+    }
+    setError(null);
+    onContinue(dob);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Age verification</Text>
-        <Text style={styles.subtitle}>
-          Please enter your date of birth to ensure a safe experience.
-        </Text>
-
-        <TextInput
-          placeholder="YYYY‑MM‑DD"
-          value={dob}
-          onChangeText={setDob}
-          keyboardType="numeric"
-          style={styles.input}
-        />
-
-        <View style={styles.buttons}>
-          <Pressable title="Cancel" onPress={() => navigation.goBack()} style={styles.button} />
-          <Pressable title="Continue" onPress={handleContinue} style={styles.primary} />
+    <Screen
+      footer={
+        <View style={styles.actions}>
+          <Button label="Cancel" variant="ghost" onPress={onBack} style={styles.flex} />
+          <Button label="Continue" onPress={handleContinue} style={styles.flex} />
         </View>
+      }
+    >
+      <Header title="How old are you?" subtitle="Freendly is for people 13 and older. Your birthday is never shown to anyone." />
+      <View style={styles.field}>
+        <Text style={[styles.label, { color: colors.foreground }]}>Date of birth</Text>
+        <View
+          style={[
+            styles.inputShell,
+            { backgroundColor: colors.input, borderColor: error ? colors.destructive : colors.border },
+          ]}
+        >
+          <DateOfBirthInput value={dob} onChangeText={setDob} />
+        </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>
+            {error}
+          </Text>
+        ) : null}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  content: {
-    padding: 24,
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 24,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    marginBottom: 24,
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  buttons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 24,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: "var(--primary-bg)",
-  },
+  field: { gap: space.stack },
+  label: { fontSize: 14, fontWeight: "600" },
+  inputShell: { flexDirection: "row", borderWidth: 1, borderRadius: 12, paddingHorizontal: space.inset },
+  error: { fontSize: 14, lineHeight: 20 },
+  actions: { flexDirection: "row", gap: space.item },
+  flex: { flex: 1 },
 });

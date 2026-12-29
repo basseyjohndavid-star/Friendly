@@ -1,52 +1,30 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+
+import { Button, Screen } from "../../components/ui";
+import { space, useThemeColors } from "../../lib/theme";
 
 export default function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.logoArea}>
-        <Text style={styles.title}>Freendly</Text>
-        <Text style={styles.subtitle}>No faces. Just conversations.</Text>
-      </View>
+  const colors = useThemeColors();
 
-      <View style={styles.ctaButtons}>
-        <Pressable accessibilityRole="button" onPress={onGetStarted} style={styles.button}>
-          <Text>Get started</Text>
-        </Pressable>
+  return (
+    <Screen scroll={false}>
+      <View style={styles.center}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.primary }]}>
+          freendly
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.foreground }]}>No faces. Just conversations.</Text>
+        <Text style={[styles.body, { color: colors.mutedForeground }]}>
+          Get matched with someone who wants to talk about the same things you do, by text or voice.
+        </Text>
       </View>
-    </SafeAreaView>
+      <Button label="Get started" onPress={onGetStarted} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  logoArea: {
-    marginBottom: 40,
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-  },
-  ctaButtons: {
-    flexDirection: "row",
-    gap: 16,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
+  center: { flex: 1, justifyContent: "center", gap: space.item },
+  title: { fontSize: 44, fontWeight: "800", letterSpacing: -1 },
+  subtitle: { fontSize: 22, fontWeight: "600", lineHeight: 28 },
+  body: { fontSize: 16, lineHeight: 24 },
 });

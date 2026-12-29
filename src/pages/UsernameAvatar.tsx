@@ -1,129 +1,64 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, TextInput, StyleSheet, Image, Platform } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Modern Minimalist");
-applyTheme(theme);
+import { Avatar, Button, Field, Header, Screen } from "../../components/ui";
+import { signupSchema } from "../../lib/signup-validation";
+import { space } from "../../lib/theme";
 
-export default function UsernameAvatar({ onContinue }: { onContinue: (username: string) => void }) {
-  const navigation = useNavigation();
-  const [username, setUsername] = React.useState("");
-  const [avatar, setAvatar] = React.useState<string | null>(null);
-
-  const generateAvatar = (name: string) => {
-    // simple initials avatar as placeholder
-    const initials = name
-      .split(" ")
-      .map((n: string) => n[0])
-      .join("")
-      .toUpperCase();
-    return (
-      <View style={styles.avatarContainer}>
-        <Text style={styles.avatarText}>{initials}</Text>
-      </View>
-    );
-  };
+export default function UsernameAvatar({
+  initialName = "",
+  onContinue,
+  onBack,
+}: {
+  initialName?: string;
+  onContinue: (username: string) => void;
+  onBack: () => void;
+}) {
+  const [username, setUsername] = useState(initialName);
+  const [error, setError] = useState<string | null>(null);
 
   const handleContinue = () => {
-    if (!username.trim()) {
-      alert("Please enter a username");
+    const result = signupSchema.shape.displayName.safeParse(username.trim());
+    if (!result.success) {
+      setError(result.error.issues[0]?.message ?? "Choose a different name.");
       return;
     }
-    setAvatar(generateAvatar(username));
-    onContinue(username);
+    setError(null);
+    onContinue(result.data);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Pick a username</Text>
-        <Text style={styles.subtitle}>This will be your pseudonymous identity.</Text>
+    <Screen
+      footer={
+        <View style={styles.actions}>
+          <Button label="Back" variant="ghost" onPress={onBack} style={styles.flex} />
+          <Button label="Continue" onPress={handleContinue} style={styles.flex} />
+        </View>
+      }
+    >
+      <Header title="Pick a name" subtitle="This is your pseudonymous identity. Don't use your real name." />
+      <View style={styles.avatar}>
+        <Avatar name={username} size={96} />
       </View>
-
-      <View style={styles.form}>
-        <TextInput
-          placeholder="Username"
-          value={username}
-          onChangeText={setUsername}
-          autoCapitalize="none"
-          style={styles.input}
-        />
-        {avatar && <Image source={{ uri: avatar }} style={styles.avatar} />}
-      </View>
-
-      <View style={styles.buttons}>
-        <Pressable title="Cancel" onPress={() => navigation.goBack()} style={styles.button} />
-        <Pressable title="Continue" onPress={handleContinue} style={styles.primary} />
-      </View>
-    </SafeAreaView>
+      <Field
+        label="Display name"
+        value={username}
+        onChangeText={setUsername}
+        placeholder="e.g. night_owl"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={24}
+        returnKeyType="next"
+        onSubmitEditing={handleContinue}
+        error={error}
+        hint="2–24 letters, numbers, spaces, hyphens or underscores."
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  header: {
-    padding: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: "var(--border-color)",
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 24,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    marginBottom: 24,
-  },
-  form: {
-    padding: 24,
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  avatarContainer: {
-    alignItems: "center",
-    marginVertical: 12,
-  },
-  avatarText: {
-    fontFamily: "var(--font-display)",
-    fontSize: 48,
-    color: "var(--avatar-fg)",
-  },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "var(--avatar-bg)",
-  },
-  buttons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 24,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: "var(--primary-bg)",
-  },
+  avatar: { alignItems: "center" },
+  actions: { flexDirection: "row", gap: space.item },
+  flex: { flex: 1 },
 });

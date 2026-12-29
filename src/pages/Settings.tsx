@@ -1,178 +1,124 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet, Switch, TouchableOpacity, Image, TextInput } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState, type ReactNode } from "react";
+import { StyleSheet, Switch, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Ocean Depths");
-applyTheme(theme);
+import { Avatar, Button, Card, Field, Header, Notice, Screen } from "../../components/ui";
+import { signupSchema } from "../../lib/signup-validation";
+import { space, useThemeColors } from "../../lib/theme";
 
-export default function SettingsScreen({ navigation }: { navigation: any }) {
-  const [notifications, setNotifications] = React.useState(true);
-  const [privacyMode, setPrivacyMode] = React.useState("public"); // "public" | "private"
-  const [displayName, setDisplayName] = React.useState("");
+function SettingRow({ label, description, children }: { label: string; description?: string; children: ReactNode }) {
+  const colors = useThemeColors();
+  return (
+    <View style={styles.settingRow}>
+      <View style={styles.flex}>
+        <Text style={[styles.settingLabel, { color: colors.cardForeground }]}>{label}</Text>
+        {description ? <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>{description}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
 
-  const handleSaveProfile = () => {
-    // TODO: call API to update display name
-    alert("Profile updated: " + displayName);
-  };
+export default function SettingsScreen({
+  displayName,
+  onSaveDisplayName,
+  onLogOut,
+  onBack,
+  onOpenModeration,
+}: {
+  displayName: string;
+  onSaveDisplayName: (name: string) => void;
+  onLogOut: () => void;
+  onBack: () => void;
+  onOpenModeration: () => void;
+}) {
+  const colors = useThemeColors();
+  const [name, setName] = useState(displayName);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [notifications, setNotifications] = useState(true);
+  const [privateMode, setPrivateMode] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  const handleDeleteAccount = async () => {
-    const confirmed = confirm("Are you sure you want to delete your account? This cannot be undone.");
-    if (confirmed) {
-      alert("Deleting account…");
+  const saveName = () => {
+    const result = signupSchema.shape.displayName.safeParse(name.trim());
+    if (!result.success) {
+      setNameError(result.error.issues[0]?.message ?? "Choose a different name.");
+      setSaved(false);
+      return;
     }
+    setNameError(null);
+    onSaveDisplayName(result.data);
+    setSaved(true);
   };
+
+  const switchColors = { true: colors.primary, false: colors.border };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Profile header with avatar */}
-      <View style={styles.profileHeader}>
-        <Image
-          source={{ uri: "https://via.placeholder.com/128" }}
-          style={styles.avatar}
+    <Screen>
+      <Header title="Settings" onBack={onBack} />
+
+      <View style={styles.identity}>
+        <Avatar name={name} size={64} />
+        <Text style={[styles.identityName, { color: colors.foreground }]}>{name || "Anonymous"}</Text>
+      </View>
+
+      <Card>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>Account</Text>
+        <Field
+          label="Display name"
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            setSaved(false);
+          }}
+          autoCapitalize="none"
+          maxLength={24}
+          error={nameError}
         />
-        <View style={profileDetails}>
-          <Text style={styles.displayNameText}>{displayName || "My Profile"}</Text>
-          <Text style={styles.usernameText}>@username</Text>
-        </View>
-        <Pressable title="Edit" onPress={() => navigation.navigate("EditProfile")} style={styles.editButton} />
-      </View>
+        <Button label="Save name" variant="secondary" onPress={saveName} disabled={name.trim() === displayName} />
+        {saved ? <Notice tone="success" text="Display name updated." /> : null}
+      </Card>
 
-      <View style={styles.divider} />
+      <Card>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>Preferences</Text>
+        <SettingRow label="Notifications" description="Get notified when you're matched.">
+          <Switch accessibilityLabel="Notifications" value={notifications} onValueChange={setNotifications} trackColor={switchColors} />
+        </SettingRow>
+        <SettingRow label="Private mode" description="Only reconnected people can see your stories.">
+          <Switch accessibilityLabel="Private mode" value={privateMode} onValueChange={setPrivateMode} trackColor={switchColors} />
+        </SettingRow>
+      </Card>
 
-      {/* Settings sections */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Account</Text>
-      </View>
-
-      <View style={styles.settingRow}>
-        <Text style={styles.settingLabel}>Display name</Text>
-        <TextInput
-          value={displayName}
-          onChangeText={setDisplayName}
-          style={styles.settingInput}
-          placeholder="Enter display name"
-        />
-      </View>
-
-      <View style={styles.settingRow}>
-        <Text style={styles.settingLabel}>Notifications</Text>
-        <Switch
-          value={notifications}
-          onValueChange={setNotifications}
-          thumbColorAndroid="#111827"
-        />
-      </View>
-
-      <View style={styles.settingRow}>
-        <Text style={styles.settingLabel}>Privacy mode</Text>
-        <TouchableOpacity style={styles.privacyToggle}>
-          <Text style={styles.privacyText}>{privacyMode}</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Safety</Text>
-      </View>
-
-      <View style={styles.settingRow} onPress={handleDeleteAccount}>
-        <Text style={styles.settingLabel}>Delete account</Text>
-        <Text style={styles.settingArrow}>→</Text>
-      </View>
-    </SafeAreaView>
+      <Card>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>Safety</Text>
+        <Button label="Moderation console" variant="ghost" onPress={onOpenModeration} />
+        <Button label="Log out" variant="ghost" onPress={onLogOut} />
+        {confirmingDelete ? (
+          <View style={styles.confirm}>
+            <Text style={[styles.settingDesc, { color: colors.destructive }]}>
+              This permanently deletes your account and conversations. This cannot be undone.
+            </Text>
+            <View style={styles.row}>
+              <Button label="Keep account" variant="ghost" onPress={() => setConfirmingDelete(false)} style={styles.flex} />
+              <Button label="Delete" variant="destructive" onPress={onLogOut} style={styles.flex} />
+            </View>
+          </View>
+        ) : (
+          <Button label="Delete account" variant="destructive" onPress={() => setConfirmingDelete(true)} />
+        )}
+      </Card>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  profileHeader: {
-    padding: 24,
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "var(--card-bg)",
-    marginBottom: 8,
-  },
-  profileDetails: {
-    alignItems: "center",
-  },
-  displayNameText: {
-    fontFamily: "var(--font-display)",
-    fontSize: 18,
-    marginBottom: 2,
-  },
-  usernameText: {
-    color: "var(--text-secondary)",
-    fontSize: 14,
-  },
-  editButton: {
-    marginTop: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 4,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "var(--border-color)",
-    width: "100%",
-    marginVertical: 12,
-  },
-  section: {
-    padding: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: "var(--border-color)",
-  },
-  sectionTitle: {
-    fontFamily: "var(--font-display)",
-    fontSize: 18,
-    marginBottom: 12,
-  },
-  settingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 12,
-    backgroundColor: "var(--card-bg)",
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  settingLabel: {
-    fontFamily: "var(--font-body)",
-    fontSize: 16,
-    color: "var(--text-primary)",
-  },
-  settingInput: {
-    flex: 1,
-    marginLeft: 8,
-    height: 40,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  privacyToggle: {
-    padding: 6,
-    backgroundColor: "var(--input-bg)",
-    borderRadius: 4,
-  },
-  privacyText: {
-    fontFamily: "var(--font-body)",
-    color: "var(--text-primary)",
-  },
-  settingArrow: {
-    color: "var(--text-secondary)",
-    fontSize: 14,
-  },
+  identity: { flexDirection: "row", alignItems: "center", gap: space.item },
+  identityName: { fontSize: 20, fontWeight: "700" },
+  section: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
+  settingRow: { flexDirection: "row", alignItems: "center", gap: space.item, paddingVertical: space.inline },
+  settingLabel: { fontSize: 16, fontWeight: "500" },
+  settingDesc: { fontSize: 14, lineHeight: 20 },
+  confirm: { gap: space.item },
+  row: { flexDirection: "row", gap: space.item },
+  flex: { flex: 1 },
 });

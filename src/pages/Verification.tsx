@@ -1,99 +1,59 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet, TextInput } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState } from "react";
+import { StyleSheet, Switch, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Golden Hour");
-applyTheme(theme);
+import { Button, Card, Header, Notice, Screen } from "../../components/ui";
+import { space, useThemeColors } from "../../lib/theme";
 
-export default function VerificationHandoff({ onContinue }: { onContinue: () => void }) {
-  const navigation = useNavigation();
-  const [consent, setConsent] = React.useState(false);
+export default function VerificationHandoff({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+  const colors = useThemeColors();
+  const [consent, setConsent] = useState(false);
+  const [showError, setShowError] = useState(false);
 
   const handleContinue = () => {
     if (!consent) {
-      alert("Please accept the verification consent");
+      setShowError(true);
       return;
     }
-    // TODO: launch verification provider (facial/NIN)
     onContinue();
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Identity verification</Text>
-        <Text style={styles.subtitle}>
-          We need to verify your identity to keep the platform safe. Please read and consent.
-        </Text>
-
-        <View style={styles.consent}>
-          <Text style={styles.consentText}>
+    <Screen
+      footer={
+        <View style={styles.actions}>
+          <Button label="Back" variant="ghost" onPress={onBack} style={styles.flex} />
+          <Button label="Continue" onPress={handleContinue} style={styles.flex} />
+        </View>
+      }
+    >
+      <Header
+        title="Verify it's really you"
+        subtitle="We check that every member is a real person so conversations stay safe. Nobody you talk to will ever see your face or ID."
+      />
+      <Card>
+        <View style={styles.consentRow}>
+          <Text style={[styles.consentText, { color: colors.cardForeground }]}>
             I consent to the facial and NIN verification process described in the privacy policy.
           </Text>
-          <Pressable title="I Agree" onPress={() => setConsent(true)} style={styles.agreeButton} />
+          <Switch
+            accessibilityLabel="I consent to verification"
+            value={consent}
+            onValueChange={(next) => {
+              setConsent(next);
+              if (next) setShowError(false);
+            }}
+            trackColor={{ true: colors.primary, false: colors.border }}
+          />
         </View>
-
-        <View style={styles.buttons}>
-          <Pressable title="Cancel" onPress={() => navigation.goBack()} style={styles.button} />
-          <Pressable title="Continue" onPress={handleContinue} style={styles.primary} />
-        </View>
-      </View>
-    </SafeAreaView>
+      </Card>
+      {showError ? <Notice tone="error" text="Please accept the verification consent to continue." /> : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  content: {
-    padding: 24,
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 24,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    marginBottom: 24,
-  },
-  consent: {
-    backgroundColor: "var(--card-bg)",
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 24,
-  },
-  consentText: {
-    fontFamily: "var(--font-body)",
-    color: "var(--text-primary)",
-  },
-  agreeButton: {
-    marginTop: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 4,
-  },
-  buttons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 24,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: "var(--primary-bg)",
-  },
+  consentRow: { flexDirection: "row", alignItems: "center", gap: space.item },
+  consentText: { flex: 1, fontSize: 15, lineHeight: 22 },
+  actions: { flexDirection: "row", gap: space.item },
+  flex: { flex: 1 },
 });

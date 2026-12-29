@@ -1,132 +1,81 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, FlatList, StyleSheet, ScrollView } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-interface MatchItem {
-  id: string;
-  name: string;
-  position: number;
+import { Button, Card, Header, Row, Screen } from "../../components/ui";
+import { space, useThemeColors } from "../../lib/theme";
+
+function formatElapsed(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export default function QueueScreen({ onJoinCall }: { onJoinCall: () => void }) {
-  const [queue, setQueue] = React.useState<MatchItem[]>([]);
-  const [myPosition, setMyPosition] = React.useState<number | null>(null);
+export default function QueueScreen({
+  purpose,
+  onChangePurpose,
+  onStartChat,
+  onJoinCall,
+  onNavigate,
+}: {
+  purpose: string;
+  onChangePurpose: () => void;
+  onStartChat: () => void;
+  onJoinCall: () => void;
+  onNavigate: (to: "/stories" | "/profile" | "/settings") => void;
+}) {
+  const colors = useThemeColors();
+  const [searching, setSearching] = useState(true);
+  const [elapsed, setElapsed] = useState(0);
 
-  // Mock data – replace with real API call later
-  React.useEffect(() => {
-    const mock: MatchItem[] = [
-      { id: "1", name: "Alice", position: 3 },
-      { id: "2", name: "Bob", position: 7 },
-    ];
-    setQueue(mock);
-    setMyPosition(5); // example position
-  }, []);
+  useEffect(() => {
+    if (!searching) return;
+    const id = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [searching]);
 
-  const cancelMatching = () => {
-    // TODO: call API to cancel
-    alert("Matching cancelled");
-  };
-
-  const broadenPreferences = () => {
-    // TODO: broaden search criteria
-    alert("Preferences broadened");
+  const toggleSearch = () => {
+    setSearching((s) => !s);
+    setElapsed(0);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>You're in the match queue</Text>
-        <Text style={styles.subtitle}>Waiting for a compatible partner…</Text>
-      </View>
+    <Screen
+      footer={
+        <Row style={styles.nav}>
+          <Button label="Stories" variant="ghost" onPress={() => onNavigate("/stories")} style={styles.flex} />
+          <Button label="Profile" variant="ghost" onPress={() => onNavigate("/profile")} style={styles.flex} />
+          <Button label="Settings" variant="ghost" onPress={() => onNavigate("/settings")} style={styles.flex} />
+        </Row>
+      }
+    >
+      <Header
+        title={searching ? "Finding your match" : "Matching paused"}
+        subtitle={searching ? "Hang tight — we're looking for someone compatible." : "Resume whenever you're ready."}
+      />
 
-      <ScrollView contentContainerStyle={styles.list}>
-        {queue.map((user) => (
-          <View key={user.id} style={styles.userRow}>
-            <Text style={styles.userName}>{user.name}</Text>
-            <Text style={styles.position}>Position {user.position}</Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      {myPosition !== null && (
-        <View style={styles.myInfo}>
-          <Text>Your position: {myPosition}</Text>
-        </View>
-      )}
+      <Card style={styles.status}>
+        {searching ? <ActivityIndicator color={colors.primary} size="large" /> : null}
+        <Text style={[styles.timer, { color: colors.foreground }]} accessibilityLabel={`Searching for ${elapsed} seconds`}>
+          {formatElapsed(elapsed)}
+        </Text>
+        <Text style={[styles.purpose, { color: colors.mutedForeground }]}>Looking for: {purpose}</Text>
+        <Button label="Change purpose" variant="ghost" onPress={onChangePurpose} />
+      </Card>
 
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={cancelMatching} style={styles.button}>
-          <Text>Cancel</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={broadenPreferences} style={styles.button}>
-          <Text>Broaden preferences</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={onJoinCall} style={styles.button}>
-          <Text>Voice call</Text>
-        </Pressable>
+        <Button label="Start text chat" onPress={onStartChat} />
+        <Button label="Start voice call" variant="secondary" onPress={onJoinCall} />
+        <Button label={searching ? "Pause matching" : "Resume matching"} variant="ghost" onPress={toggleSearch} />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  header: {
-    padding: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: "var(--border-color)",
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 22,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-  },
-  list: {
-    padding: 24,
-  },
-  userRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    padding: 8,
-    backgroundColor: "var(--card-bg)",
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  userName: {
-    fontFamily: "var(--font-body)",
-    fontSize: 16,
-    color: "var(--text-primary)",
-  },
-  position: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-  },
-  myInfo: {
-    padding: 16,
-    backgroundColor: "var(--card-bg)",
-    borderRadius: 8,
-    marginBottom: 24,
-    alignItems: "center",
-  },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 12,
-    marginBottom: 24,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
+  status: { alignItems: "center", paddingVertical: space.group, gap: space.item },
+  timer: { fontSize: 40, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  purpose: { fontSize: 15 },
+  actions: { gap: space.item },
+  nav: { gap: space.stack },
+  flex: { flex: 1 },
 });

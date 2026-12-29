@@ -1,113 +1,69 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, FlatList, StyleSheet, TouchableOpacity } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Tech Innovation");
-applyTheme(theme);
+import { Button, Header, Screen } from "../../components/ui";
+import { space, useThemeColors } from "../../lib/theme";
 
-interface PurposeOption {
-  key: string;
-  label: string;
-  description?: string;
+export const PURPOSES = [
+  { key: "talk", label: "Just talk", description: "Relaxed conversation, no pressure." },
+  { key: "friends", label: "Make friends", description: "Meet people you might talk to again." },
+  { key: "deep", label: "Deep conversation", description: "Big ideas, life, the meaningful stuff." },
+  { key: "listen", label: "Need someone to listen", description: "Get something off your chest." },
+  { key: "fun", label: "Entertainment", description: "Jokes, games and good vibes." },
+  { key: "lounge", label: "Nigerian Lounge", description: "Chat with people from home." },
+] as const;
+
+export type PurposeKey = (typeof PURPOSES)[number]["key"] | "random";
+
+export function purposeLabel(key: PurposeKey | null): string {
+  if (!key || key === "random") return "Random match";
+  return PURPOSES.find((p) => p.key === key)?.label ?? "Random match";
 }
 
-export default function PurposeSelection({ onSelect }: { onSelect: (purpose: string) => void }) {
-  const navigation = useNavigation();
-
-  const purposes: PurposeOption[] = [
-    { key: "casual", label: "Casual chat", description: "Relaxed conversation, no commitments" },
-    { key: "language", label: "Language practice", description: "Practice a foreign language" },
-    { key: "interest", label: "Interest‑based", description: "Connect over shared hobbies" },
-    { key: "random", label: "Random match", description: "Let the system choose for you" },
-  ];
-
-  const handlePress = (purpose: string) => {
-    onSelect(purpose);
-    navigation.navigate("Queue");
-  };
+export default function PurposeSelection({
+  selected,
+  onSelect,
+  onBack,
+}: {
+  selected: PurposeKey | null;
+  onSelect: (purpose: PurposeKey) => void;
+  onBack: () => void;
+}) {
+  const colors = useThemeColors();
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Tell us your purpose</Text>
-        <Text style={styles.subtitle}>This helps match you with compatible people.</Text>
+    <Screen footer={<Button label="Skip — match me with anyone" variant="ghost" onPress={() => onSelect("random")} />}>
+      <Header title="What are you here for?" subtitle="We'll match you with someone looking for the same thing." onBack={onBack} />
+      <View accessibilityRole="radiogroup" style={styles.list}>
+        {PURPOSES.map((item) => {
+          const isSelected = selected === item.key;
+          return (
+            <Pressable
+              key={item.key}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              onPress={() => onSelect(item.key)}
+              style={({ pressed }) => [
+                styles.option,
+                {
+                  backgroundColor: isSelected ? colors.secondary : colors.card,
+                  borderColor: isSelected ? colors.primary : colors.border,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              <Text style={[styles.optionLabel, { color: colors.foreground }]}>{item.label}</Text>
+              <Text style={[styles.optionDesc, { color: colors.mutedForeground }]}>{item.description}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-
-      <FlatList
-        data={purposes}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.option}
-            onPress={() => handlePress(item.key)}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.optionText}>{item.label}</Text>
-            <Text style={styles.optionDesc}>{item.description ?? ""}</Text>
-          </TouchableOpacity>
-        )}
-        keyExtractor={(item) => item.key}
-      />
-
-      <View style={styles.footer}>
-        <Pressable title="Skip (continue with random)" onPress={() => handlePress("random")} style={styles.skipBtn} />
-      </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  header: {
-    padding: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: "var(--border-color)",
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 24,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    marginBottom: 24,
-  },
-  option: {
-    backgroundColor: "var(--card-bg)",
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  optionText: {
-    fontFamily: "var(--font-body)",
-    fontSize: 16,
-    color: "var(--text-primary)",
-  },
-  optionDesc: {
-    fontFamily: "var(--font-body)",
-    fontSize: 12,
-    color: "var(--text-secondary)",
-    marginLeft: 8,
-  },
-  footer: {
-    padding: 24,
-    borderTopWidth: 1,
-    borderTopColor: "var(--border-color)",
-  },
-  skipBtn: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
+  list: { gap: space.item },
+  option: { borderWidth: 1, borderRadius: 16, padding: space.inset, gap: space.inline },
+  optionLabel: { fontSize: 17, fontWeight: "600" },
+  optionDesc: { fontSize: 14, lineHeight: 20 },
 });
