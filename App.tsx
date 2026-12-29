@@ -58,7 +58,7 @@ export default function App() {
   const navigate = (to: string) => {
     if (typeof window !== "undefined") {
       window.history.pushState({}, "", to);
-      setPath(to);
+      setPath(window.location.pathname);
     }
   };
 
@@ -79,7 +79,7 @@ export default function App() {
     if (path === "/" || path === "/login") {
       if (token && path === "/") {
         return (
-          <Landing onGetStarted={() => navigate("/login")} />
+          <Landing onGetStarted={() => navigate("/queue")} />
         );
       }
       return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
@@ -91,9 +91,9 @@ export default function App() {
       case "/register":
         return <Register onRegistered={() => navigate("/queue")} />;
       case "/queue":
-        return <Queue onJoinCall={() => navigate("/call")} />;
+        return <Queue onMatched={(id) => navigate(`/call?conversation=${id}`)} />;
       case "/call":
-        return <VoiceCall />;
+        return <VoiceCall onFindAnother={() => navigate("/queue")} />;
       default:
         return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
     }
