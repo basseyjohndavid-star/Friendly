@@ -1,18 +1,7 @@
 import React from "react";
 import { SafeAreaView, View, Text, Pressable, StyleSheet } from "react-native";
-import { useNavigation } from "@react-navigation/native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Ocean Depths");
-applyTheme(theme);
-
-export default function LandingPage() {
-  const navigation = useNavigation();
-
-  const goToSignUp = () => navigation.navigate("Signup");
-  const goToLogin = () => navigation.navigate("Login");
-
+export default function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.logoArea}>
@@ -21,8 +10,9 @@ export default function LandingPage() {
       </View>
 
       <View style={styles.ctaButtons}>
-        <Pressable title="Sign up" onPress={goToSignUp} style={styles.button} />
-        <Pressable title="Log in" onPress={goToLogin} style={styles.button} />
+        <Pressable accessibilityRole="button" onPress={onGetStarted} style={styles.button}>
+          <Text>Get started</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
