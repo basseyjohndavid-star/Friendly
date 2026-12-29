@@ -1,118 +1,81 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet, Image, TouchableOpacity } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Ocean Depths");
-applyTheme(theme);
+import { Avatar, Button, Card, Field, Header, Notice, Screen } from "../../components/ui";
+import { space, useThemeColors } from "../../lib/theme";
 
-export default function ProfileScreen({ navigation }: { navigation: any }) {
-  const [username, setUsername] = React.useState("@freendly_user");
-  const [bio, setBio] = React.useState("");
-  const [profileImage, setProfileImage] = React.useState(
-    "https://via.placeholder.com/150"
-  );
+export type ProfileData = { displayName: string; bio: string };
 
-  const handleEditPress = () => {
-    // Navigate to edit screen or open modal
-    alert("Edit profile tapped");
-  };
+export default function ProfileScreen({
+  profile,
+  onSave,
+  onBack,
+}: {
+  profile: ProfileData;
+  onSave: (next: ProfileData) => void;
+  onBack: () => void;
+}) {
+  const colors = useThemeColors();
+  const [editing, setEditing] = useState(false);
+  const [bio, setBio] = useState(profile.bio);
+  const [saved, setSaved] = useState(false);
 
-  const handleSavePress = () => {
-    // TODO: call API to update profile
-    alert("Profile saved");
+  const save = () => {
+    onSave({ ...profile, bio: bio.trim() });
+    setEditing(false);
+    setSaved(true);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Image
-          source={{ uri: profileImage }}
-          style={styles.avatar}
-        />
-        <View style={styles.nameArea}>
-          <Text style={styles.nameText}>My Name</Text>
-          <Text style={styles.usernameText}>@freendly_user</Text>
-        </View>
-        <Pressable title="Edit" onPress={handleEditPress} style={styles.editBtn} />
+    <Screen>
+      <Header title="Profile" onBack={onBack} />
+      <View style={styles.identity}>
+        <Avatar name={profile.displayName} size={96} />
+        <Text style={[styles.name, { color: colors.foreground }]}>{profile.displayName || "Anonymous"}</Text>
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.sectionTitle}>Bio</Text>
-        <Text style={styles.bioText}>{bio || "Add a short bio…"}</Text>
-        <Pressable title="Edit bio" onPress={() => alert("Open bio editor")} style={styles.editLink} />
-      </View>
-
-      <View style={styles.buttons}>
-        <Pressable title="Save Changes" onPress={handleSavePress} style={styles.saveBtn} />
-      </View>
-    </SafeAreaView>
+      {editing ? (
+        <>
+          <Field label="Bio" value={bio} onChangeText={setBio} placeholder="A line or two about you" multiline maxLength={160} />
+          <View style={styles.row}>
+            <Button
+              label="Cancel"
+              variant="ghost"
+              style={styles.flex}
+              onPress={() => {
+                setBio(profile.bio);
+                setEditing(false);
+              }}
+            />
+            <Button label="Save" onPress={save} style={styles.flex} />
+          </View>
+        </>
+      ) : (
+        <Card>
+          <Text style={[styles.section, { color: colors.mutedForeground }]}>Bio</Text>
+          <Text style={[styles.bio, { color: profile.bio ? colors.cardForeground : colors.mutedForeground }]}>
+            {profile.bio || "You haven't added a bio yet."}
+          </Text>
+          <Button
+            label="Edit bio"
+            variant="ghost"
+            onPress={() => {
+              setSaved(false);
+              setEditing(true);
+            }}
+          />
+        </Card>
+      )}
+      {saved ? <Notice tone="success" text="Profile saved." /> : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  header: {
-    padding: 20,
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "var(--card-bg)",
-    marginBottom: 8,
-  },
-  nameArea: {
-    alignItems: "center",
-  },
-  nameText: {
-    fontFamily: "var(--font-display)",
-    fontSize: 18,
-    marginBottom: 2,
-  },
-  usernameText: {
-    color: "var(--text-secondary)",
-    fontSize: 14,
-  },
-  editBtn: {
-    marginTop: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 4,
-  },
-  content: {
-    paddingHorizontal: 24,
-  },
-  sectionTitle: {
-    fontFamily: "var(--font-display)",
-    fontSize: 16,
-    marginBottom: 8,
-  },
-  bioText: {
-    color: "var(--text-secondary)",
-    fontSize: 14,
-  },
-  editLink: {
-    marginTop: 4,
-    color: "var(--primary-bg)",
-    fontSize: 12,
-  },
-  buttons: {
-    padding: 24,
-    alignItems: "center",
-  },
-  saveBtn: {
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    backgroundColor: "var(--primary-bg)",
-    borderRadius: 8,
-  },
+  identity: { alignItems: "center", gap: space.item },
+  name: { fontSize: 22, fontWeight: "700" },
+  section: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
+  bio: { fontSize: 16, lineHeight: 23 },
+  row: { flexDirection: "row", gap: space.item },
+  flex: { flex: 1 },
 });

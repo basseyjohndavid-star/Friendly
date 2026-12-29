@@ -1,152 +1,103 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, FlatList, StyleSheet, TextInput, ScrollView } from "react-native";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useRef, useState } from "react";
+import { FlatList, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Desert Rose");
-applyTheme(theme);
+import { Button, Header, Row, Screen } from "../../components/ui";
+import { space, useThemeColors } from "../../lib/theme";
 
-interface Message {
-  id: string;
-  sender: "me" | "them";
-  text: string;
-  timestamp: number;
+type Message = { id: string; sender: "me" | "them"; text: string; timestamp: number };
+
+const webInputReset = Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : undefined;
+
+function formatTime(timestamp: number): string {
+  const d = new Date(timestamp);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-export default function ConversationChat({ navigation }: { navigation: any }) {
-  const [messages, setMessages] = React.useState<Message[]>([]);
-  const [input, setInput] = React.useState("");
-
-  // mock initial message
-  React.useEffect(() => {
-    setMessages((prev) => [
-      ...prev,
-      { id: "1", sender: "them", text: "Hey! How are you?", timestamp: Date.now() },
-    ]);
-  }, []);
+export default function ConversationChat({ onEnd, onCall }: { onEnd: () => void; onCall: () => void }) {
+  const colors = useThemeColors();
+  const listRef = useRef<FlatList<Message>>(null);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Message[]>(() => [
+    { id: "welcome", sender: "them", text: "Hey! How's your day going?", timestamp: Date.now() },
+  ]);
 
   const sendMessage = () => {
     const trimmed = input.trim();
     if (!trimmed) return;
-    const newMsg: Message = {
-      id: Date().toString(),
-      sender: "me",
-      text: trimmed,
-      timestamp: Date.now(),
-    };
-    setMessages((prev) => [...prev, newMsg]);
+    setMessages((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${prev.length}`, sender: "me", text: trimmed, timestamp: Date.now() },
+    ]);
     setInput("");
-    // TODO: call API to persist message
-    alert("Message sent: " + trimmed);
-  };
-
-  const endConversation = () => {
-    navigation.goBack();
-    // TODO: end call / conversation
-    alert("Conversation ended");
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.messagesContainer}>
-        {messages.map((msg) => (
-          <View
-            key={msg.id}
-            style={msg.sender === "me" ? styles.meBubble : styles.themBubble}
-          >
-            <Text style={msg.sender === "me" ? styles.meText : styles.themText}>
-              {msg.text}
-            </Text>
-            <Text style={msg.sender === "me" ? styles.meTime : styles.themTime}>
-              {(msg.timestamp / 1000 | 0) % 60} min ago
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      <View style={styles.inputBar}>
-        <TextInput
-          placeholder="Type a message…
-          value={input}
-          onChangeText={setInput}
-          style={styles.input}
-          returnKeyLabel="send"
-          onSubmitEditing={sendMessage}
-        />
-        <Pressable title="Send" onPress={sendMessage} style={styles.sendBtn} />
-      </View>
-    </SafeAreaView>
+    <Screen
+      scroll={false}
+      footer={
+        <Row>
+          <TextInput
+            accessibilityLabel="Message"
+            placeholder="Type a message…"
+            placeholderTextColor={colors.mutedForeground}
+            value={input}
+            onChangeText={setInput}
+            onSubmitEditing={sendMessage}
+            returnKeyType="send"
+            blurOnSubmit={false}
+            style={[
+              styles.input,
+              { color: colors.foreground, backgroundColor: colors.input, borderColor: colors.border },
+              webInputReset,
+            ]}
+          />
+          <Button label="Send" onPress={sendMessage} disabled={!input.trim()} />
+        </Row>
+      }
+    >
+      <Header title="Your match" subtitle="Be kind. You can end the conversation at any time." />
+      <Row>
+        <Button label="Voice call" variant="secondary" onPress={onCall} style={styles.flex} />
+        <Button label="End chat" variant="destructive" onPress={onEnd} style={styles.flex} />
+      </Row>
+      <FlatList
+        ref={listRef}
+        data={messages}
+        keyExtractor={(m) => m.id}
+        style={styles.flex}
+        contentContainerStyle={styles.messages}
+        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+        renderItem={({ item }) => {
+          const mine = item.sender === "me";
+          return (
+            <View
+              style={[
+                styles.bubble,
+                mine ? styles.mine : styles.theirs,
+                { backgroundColor: mine ? colors.primary : colors.secondary },
+              ]}
+            >
+              <Text style={[styles.bubbleText, { color: mine ? colors.primaryForeground : colors.secondaryForeground }]}>
+                {item.text}
+              </Text>
+              <Text style={[styles.time, { color: mine ? colors.primaryForeground : colors.mutedForeground }]}>
+                {formatTime(item.timestamp)}
+              </Text>
+            </View>
+          );
+        }}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  messagesContainer: {
-    padding: 24,
-    flexGrow: 1,
-  },
-  meBubble: {
-    backgroundColor: "var(--primary-bg)",
-    borderBottomRightRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    alignSelf: "flex-end",
-    maxWidth: "80%",
-  },
-  themBubble: {
-    backgroundColor: "var(--card-bg)",
-    borderBottomLeftRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    alignSelf: "flex-start",
-    maxWidth: "80%",
-  },
-  meText: {
-    color: "var(--text-primary)",
-    fontFamily: "var(--font-body)",
-  },
-  themText: {
-    color: "var(--text-primary)",
-    fontFamily: "var(--font-body)",
-  },
-  meTime: {
-    fontSize: 10,
-    color: "var(--text-secondary)",
-    marginTop: 4,
-    alignSelf: "flex-end",
-  },
-  themTime: {
-    fontSize: 10,
-    color: "var(--text-secondary)",
-    marginTop: 4,
-    alignSelf: "flex-start",
-  },
-  inputBar: {
-    flexDirection: "row",
-    padding: 24,
-    borderTopWidth: 1,
-    borderTopColor: "var(--border-color)",
-    backgroundColor: "var(--bg-primary)",
-  },
-  input: {
-    flex: 1,
-    height: 48,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  sendBtn: {
-    marginLeft: 8,
-    padding: 12,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
+  flex: { flex: 1 },
+  messages: { gap: space.stack, paddingVertical: space.stack },
+  bubble: { maxWidth: "80%", borderRadius: 18, paddingHorizontal: space.inset, paddingVertical: space.stack, gap: 2 },
+  mine: { alignSelf: "flex-end", borderBottomRightRadius: 4 },
+  theirs: { alignSelf: "flex-start", borderBottomLeftRadius: 4 },
+  bubbleText: { fontSize: 16, lineHeight: 22 },
+  time: { fontSize: 11, opacity: 0.8, alignSelf: "flex-end" },
+  input: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: space.inset, fontSize: 16 },
 });
