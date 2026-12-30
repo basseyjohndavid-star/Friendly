@@ -68,3 +68,16 @@ export function dynamicColor(light: string, dark: string): ColorValue {
   if (Platform.OS === "ios") return DynamicColorIOS({ light, dark });
   return Appearance.getColorScheme() === "dark" ? dark : light;
 }
+
+// The brand purple behind headers, the same panel colour as the welcome screen.
+export const brand = { header: "#35126c", onHeader: "#ffffff", onHeaderMuted: "#d6c6ef" } as const;
+
+// Chat surfaces: your own messages are tinted purple, the other person's sit on the card colour.
+export const chatPalette = {
+  light: { canvas: "#f4f0f9", mine: "#e6d8fa", theirs: "#ffffff", meta: "#5f5470" },
+  dark: { canvas: "#141019", mine: "#48286f", theirs: "#2b2435", meta: "#cdc3da" },
+} as const;
+
+export function useChatColors() {
+  return chatPalette[useAppColorScheme()];
+}
