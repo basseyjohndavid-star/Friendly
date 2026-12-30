@@ -18,12 +18,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL, login, register } from "../lib/api";
 import { loginSchema, signupSchema, type LoginValues, type SignupField, type SignupValues } from "../lib/signup-validation";
 import { useThemeColors } from "../lib/theme";
+import BrandLogo from "./BrandLogo";
 import DateOfBirthInput from "./DateOfBirthInput";
 
 const WELCOME_BACKGROUND = "#35126c";
 const WELCOME_BUTTON = "#5c27a1";
 const WELCOME_BUTTON_HOVER = "#4a1d85";
-const BRAND_CYAN = "#23c5d5";
 const SIGNUP_FIELDS: SignupField[] = ["displayName", "email", "password", "dateOfBirth"];
 
 type Notice = { text: string; tone: "success" | "error" | "info" };
@@ -74,19 +74,6 @@ function describeError(error: unknown, fallback: string): Notice {
     return { tone: "error", text: error.message };
   }
   return { tone: "error", text: fallback };
-}
-
-function BrandLogo({ onDark = false }: { onDark?: boolean }) {
-  const colors = useThemeColors();
-
-  return (
-    <View style={styles.brandRow} accessibilityLabel="freendly">
-      <View style={[styles.brandMark, { backgroundColor: onDark ? BRAND_CYAN : "#9670ce" }]}>
-        <View style={[styles.brandMarkCenter, { backgroundColor: onDark ? WELCOME_BACKGROUND : "#35126c" }]} />
-      </View>
-      <Text style={[styles.brandName, { color: onDark ? "#ffffff" : colors.primary }]}>freendly</Text>
-    </View>
-  );
 }
 
 function FormField({
@@ -242,14 +229,16 @@ function WelcomePanel({
   );
 }
 
-export default function SignupScreen({ onAuthSuccess }: { onAuthSuccess?: (token?: string) => void } = {}) {
+type SignupScreenProps = { onAuthSuccess?: (token?: string) => void; startInLogin?: boolean };
+
+export default function SignupScreen({ onAuthSuccess, startInLogin = false }: SignupScreenProps = {}) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const wide = width >= 860;
   const panelHeight = Math.max(height - insets.top - insets.bottom, 900);
 
-  const [isLogin, setIsLogin] = useState(false);
+  const [isLogin, setIsLogin] = useState(startInLogin);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -591,16 +580,6 @@ const styles = StyleSheet.create({
   formPanelWide: { flexGrow: 1, flexBasis: 0 },
   formPanelNarrow: { flexGrow: 0, flexBasis: "auto" },
   formInner: { width: "100%", maxWidth: 520, alignSelf: "center" },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  brandMark: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandMarkCenter: { width: 15, height: 15, borderRadius: 8 },
-  brandName: { fontSize: 23, lineHeight: 30, fontWeight: "700", letterSpacing: -0.5 },
   eyebrow: { fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 0.35 },
   heading: { marginTop: 16, fontSize: 32, lineHeight: 39, fontWeight: "700", letterSpacing: -0.9 },
   description: { marginTop: 10, fontSize: 16, lineHeight: 22 },
