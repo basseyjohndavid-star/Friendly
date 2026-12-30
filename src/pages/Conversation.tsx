@@ -1,152 +1,135 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, FlatList, StyleSheet, TextInput, ScrollView } from "react-native";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { io, type Socket } from "socket.io-client";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Desert Rose");
-applyTheme(theme);
+import AppHeader, { HeaderButton } from "../../components/AppHeader";
+import Avatar from "../../components/chat/Avatar";
+import Composer from "../../components/chat/Composer";
+import MessageList from "../../components/chat/MessageList";
+import { DAY_MS, type ChatMessage } from "../../components/chat/types";
+import { State } from "../../components/Screen";
+import { API_URL, getMessages, getToken, getUserId, type ServerMessage } from "../../lib/api";
+import { useThemeColors } from "../../lib/theme";
 
-interface Message {
-  id: string;
-  sender: "me" | "them";
-  text: string;
-  timestamp: number;
-}
+type Props = { conversationId: string; onBack: () => void; onCall: () => void };
 
-export default function ConversationChat({ navigation }: { navigation: any }) {
-  const [messages, setMessages] = React.useState<Message[]>([]);
-  const [input, setInput] = React.useState("");
+/** A one-to-one text chat. Messages arrive over the socket; history is re-read after every reconnect. */
+export default function Conversation({ conversationId, onBack, onCall }: Props) {
+  const colors = useThemeColors();
+  const socket = useRef<Socket | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [name, setName] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // mock initial message
-  React.useEffect(() => {
-    setMessages((prev) => [
-      ...prev,
-      { id: "1", sender: "them", text: "Hey! How are you?", timestamp: Date.now() },
-    ]);
-  }, []);
+  const fromServer = (m: ServerMessage): ChatMessage => ({
+    id: m.id,
+    clientKey: m.clientKey,
+    text: m.text,
+    at: Date.parse(m.createdAt),
+    mine: m.sender === getUserId(),
+    status: "sent",
+  });
 
-  const sendMessage = () => {
-    const trimmed = input.trim();
-    if (!trimmed) return;
-    const newMsg: Message = {
-      id: Date().toString(),
-      sender: "me",
-      text: trimmed,
-      timestamp: Date.now(),
+  // A stored message replaces the pending copy that has the same key.
+  const merge = (incoming: ChatMessage[]) =>
+    setMessages((current) => {
+      const byKey = new Map(current.map((m) => [m.clientKey || m.id, m]));
+      for (const m of incoming) byKey.set(m.clientKey || m.id, m);
+      return [...byKey.values()].filter((m) => m.at > Date.now() - DAY_MS).sort((a, b) => a.at - b.at);
+    });
+
+  useEffect(() => {
+    let closed = false;
+    const load = () =>
+      getMessages(conversationId).then(
+        (data) => {
+          if (closed) return;
+          setName(data.name);
+          setEnded(data.ended);
+          setError(null);
+          merge(data.messages.map(fromServer));
+        },
+        (e: Error) => !closed && setError(e.message),
+      );
+
+    const next = io(new URL(API_URL).origin, { auth: { token: getToken() } });
+    socket.current = next;
+    next.on("connect", () => {
+      setOnline(true);
+      // Read history once we are in the room, so nothing falls between the two.
+      next.emit("join-conversation", conversationId, load);
+    });
+    next.on("disconnect", () => setOnline(false));
+    next.on("connect_error", () => setOnline(false));
+    next.on("receive-message", (m: ServerMessage & { conversationId: string }) => {
+      if (m.conversationId === conversationId) merge([fromServer(m)]);
+    });
+    load();
+
+    // Drop messages from the screen as they expire.
+    const expiry = setInterval(() => merge([]), 60000);
+    return () => {
+      closed = true;
+      clearInterval(expiry);
+      next.disconnect();
     };
-    setMessages((prev) => [...prev, newMsg]);
-    setInput("");
-    // TODO: call API to persist message
-    alert("Message sent: " + trimmed);
+  }, [conversationId]);
+
+  const deliver = (message: ChatMessage) => {
+    merge([{ ...message, status: "sending" }]);
+    const fail = () =>
+      setMessages((current) =>
+        current.map((m) => (m.clientKey === message.clientKey && m.status === "sending" ? { ...m, status: "failed" } : m)),
+      );
+    if (!socket.current?.connected) return fail();
+    socket.current
+      .timeout(10000)
+      .emit(
+        "send-message",
+        { conversationId, text: message.text, clientIdempotencyKey: message.clientKey },
+        (timedOut: Error | null, reply?: { ok: boolean; id?: string }) => {
+          if (timedOut || !reply?.ok) return fail();
+          setMessages((current) =>
+            current.map((m) => (m.clientKey === message.clientKey ? { ...m, id: reply.id!, status: "sent" } : m)),
+          );
+        },
+      );
   };
 
-  const endConversation = () => {
-    navigation.goBack();
-    // TODO: end call / conversation
-    alert("Conversation ended");
+  const send = (text: string) => {
+    const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    deliver({ id: key, clientKey: key, text, at: Date.now(), mine: true });
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.messagesContainer}>
-        {messages.map((msg) => (
-          <View
-            key={msg.id}
-            style={msg.sender === "me" ? styles.meBubble : styles.themBubble}
-          >
-            <Text style={msg.sender === "me" ? styles.meText : styles.themText}>
-              {msg.text}
-            </Text>
-            <Text style={msg.sender === "me" ? styles.meTime : styles.themTime}>
-              {(msg.timestamp / 1000 | 0) % 60} min ago
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      <View style={styles.inputBar}>
-        <TextInput
-          placeholder="Type a message…
-          value={input}
-          onChangeText={setInput}
-          style={styles.input}
-          returnKeyLabel="send"
-          onSubmitEditing={sendMessage}
-        />
-        <Pressable title="Send" onPress={sendMessage} style={styles.sendBtn} />
-      </View>
-    </SafeAreaView>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <AppHeader
+        title={name ?? "Conversation"}
+        subtitle={online ? (ended ? "Conversation ended" : "Text chat") : "Waiting for connection…"}
+        onBack={onBack}
+        leading={name ? <Avatar name={name} size={38} /> : null}
+        trailing={ended ? null : <HeaderButton icon="call" label="Voice call" onPress={onCall} />}
+      />
+      {name === null && !messages.length ? (
+        <State loading={!error} title={error ? "Could not open this chat" : undefined} text={error ?? undefined} />
+      ) : (
+        <>
+          <MessageList
+            messages={messages}
+            notice="Messages disappear after 24 hours. People can still take screenshots."
+            onRetry={deliver}
+          />
+          {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
+          <Composer onSend={send} disabled={ended} />
+        </>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  messagesContainer: {
-    padding: 24,
-    flexGrow: 1,
-  },
-  meBubble: {
-    backgroundColor: "var(--primary-bg)",
-    borderBottomRightRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    alignSelf: "flex-end",
-    maxWidth: "80%",
-  },
-  themBubble: {
-    backgroundColor: "var(--card-bg)",
-    borderBottomLeftRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-    alignSelf: "flex-start",
-    maxWidth: "80%",
-  },
-  meText: {
-    color: "var(--text-primary)",
-    fontFamily: "var(--font-body)",
-  },
-  themText: {
-    color: "var(--text-primary)",
-    fontFamily: "var(--font-body)",
-  },
-  meTime: {
-    fontSize: 10,
-    color: "var(--text-secondary)",
-    marginTop: 4,
-    alignSelf: "flex-end",
-  },
-  themTime: {
-    fontSize: 10,
-    color: "var(--text-secondary)",
-    marginTop: 4,
-    alignSelf: "flex-start",
-  },
-  inputBar: {
-    flexDirection: "row",
-    padding: 24,
-    borderTopWidth: 1,
-    borderTopColor: "var(--border-color)",
-    backgroundColor: "var(--bg-primary)",
-  },
-  input: {
-    flex: 1,
-    height: 48,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  sendBtn: {
-    marginLeft: 8,
-    padding: 12,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
+  screen: { flex: 1, minHeight: 0 },
+  error: { textAlign: "center", padding: 8 },
 });

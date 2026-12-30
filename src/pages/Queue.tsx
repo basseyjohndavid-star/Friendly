@@ -8,7 +8,7 @@ const POLL_MS = 3000;
 
 type QueueProps = { onMatched: (conversationId: string) => void };
 
-/** Waits until the backend pairs this person with someone, then opens the call. */
+/** Waits until the backend pairs this person with someone, then opens the chat. */
 export default function QueueScreen({ onMatched }: QueueProps) {
   const colors = useThemeColors();
   const [searching, setSearching] = useState(true);
@@ -71,7 +71,7 @@ export default function QueueScreen({ onMatched }: QueueProps) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, minHeight: "100%", alignItems: "center", justifyContent: "center", padding: 24, gap: 24 },
+  screen: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 24 },
   title: { fontSize: 24, fontWeight: "700", textAlign: "center" },
   text: { fontSize: 16, textAlign: "center" },
   button: { borderRadius: 8, paddingHorizontal: 24, paddingVertical: 14 },

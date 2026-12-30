@@ -92,3 +92,57 @@ export async function matchQueue(
   }
   return data;
 }
+
+export function getToken(): string | null {
+  try {
+    return globalThis.localStorage?.getItem("freendly_token") ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function signOut() {
+  globalThis.localStorage?.removeItem("freendly_token");
+  globalThis.location?.assign("/login");
+}
+
+/** The logged-in user's id, read from the login token. */
+export function getUserId(): string {
+  try {
+    const payload = getToken()!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return String(JSON.parse(atob(payload)).sub ?? "");
+  } catch {
+    return "";
+  }
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+  if (res.status === 401) signOut();
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.error || `Request failed with status ${res.status}`);
+  return data as T;
+}
+
+export type ConversationSummary = {
+  id: string;
+  name: string;
+  createdAt: string;
+  endedAt: string | null;
+  lastText: string | null;
+  lastAt: string | null;
+  lastMine: boolean | null;
+};
+
+export type ServerMessage = { id: string; sender: string; text: string; createdAt: string; clientKey: string | null };
+
+export type Profile = { displayName: string; email: string; ageGroup: string; isVerified: boolean };
+
+export const getConversations = () => getJson<{ conversations: ConversationSummary[] }>("/conversations");
+
+export const getMessages = (conversationId: string) =>
+  getJson<{ name: string; ended: boolean; messages: ServerMessage[] }>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages`,
+  );
+
+export const getMe = () => getJson<{ user: Profile }>("/me");

@@ -8,7 +8,9 @@ import { useThemeColors } from "../../lib/theme";
 type Status = "idle" | "connecting" | "connected" | "ended";
 
 /** Audio-only call for one conversation: open /call?conversation=<id>. */
-export default function VoiceCall({ onFindAnother }: { onFindAnother: () => void }) {
+type Props = { onFindAnother: () => void; onBackToChat: () => void };
+
+export default function VoiceCall({ onFindAnother, onBackToChat }: Props) {
   const colors = useThemeColors();
   const room = useRef<Room | null>(null);
   const [status, setStatus] = useState<Status>("idle");
@@ -103,6 +105,9 @@ export default function VoiceCall({ onFindAnother }: { onFindAnother: () => void
             {status === "connecting"
               ? null
               : button("Find someone else", onFindAnother, colors.secondary, colors.secondaryForeground)}
+            {conversationId && status !== "connecting"
+              ? button("Back to chat", onBackToChat, colors.secondary, colors.secondaryForeground)
+              : null}
           </>
         )}
       </View>
@@ -114,7 +119,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, minHeight: "100%", alignItems: "center", justifyContent: "center", padding: 24, gap: 16 },
   title: { fontSize: 28, fontWeight: "700" },
   text: { fontSize: 16, textAlign: "center" },
-  actions: { flexDirection: "row", gap: 12, marginTop: 16 },
+  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 12, marginTop: 16 },
   button: { borderRadius: 8, paddingHorizontal: 24, paddingVertical: 14 },
   buttonText: { fontSize: 16, fontWeight: "600" },
 });
