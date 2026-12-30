@@ -76,18 +76,20 @@ export default function App() {
   const token = getStoredToken();
 
   const renderScreen = () => {
-    if (path === "/" || path === "/login") {
-      if (token && path === "/") {
-        return (
-          <Landing onGetStarted={() => navigate("/queue")} />
-        );
-      }
-      return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
-    }
-
     switch (path) {
+      case "/":
       case "/landing":
-        return <Landing onGetStarted={() => navigate("/login")} />;
+        return (
+          <Landing
+            signedIn={!!token}
+            onSignUp={() => navigate(token ? "/queue" : "/signup")}
+            onLogIn={() => navigate("/login")}
+          />
+        );
+      case "/signup":
+        return <SignupScreen key="signup" onAuthSuccess={handleAuthSuccess} />;
+      case "/login":
+        return <SignupScreen key="login" startInLogin onAuthSuccess={handleAuthSuccess} />;
       case "/register":
         return <Register onRegistered={() => navigate("/queue")} />;
       case "/queue":
