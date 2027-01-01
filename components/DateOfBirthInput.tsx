@@ -8,6 +8,7 @@ export type DateOfBirthInputProps = {
   onFocus?: () => void;
   onBlur?: () => void;
   accessibilityLabel?: string;
+  anyAge?: boolean;
 };
 
 function formatDateOfBirth(value: string): string {

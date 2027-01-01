@@ -1,129 +1,64 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, TextInput, StyleSheet, Image, Platform } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Modern Minimalist");
-applyTheme(theme);
+import Avatar from "../../components/chat/Avatar";
+import { Field, Toast } from "../../components/Form";
+import { Button } from "../../components/Screen";
+import { api } from "../../lib/api";
+import { useThemeColors } from "../../lib/theme";
 
-export default function UsernameAvatar({ onContinue }: { onContinue: (username: string) => void }) {
-  const navigation = useNavigation();
-  const [username, setUsername] = React.useState("");
-  const [avatar, setAvatar] = React.useState<string | null>(null);
+/** Step 1: the public name. The avatar is generated from it, so there is no photo to upload. */
+export default function UsernameAvatar({ initial, onDone }: { initial: string; onDone: () => void }) {
+  const colors = useThemeColors();
+  const [name, setName] = useState(initial);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [free, setFree] = useState(false);
 
-  const generateAvatar = (name: string) => {
-    // simple initials avatar as placeholder
-    const initials = name
-      .split(" ")
-      .map((n: string) => n[0])
-      .join("")
-      .toUpperCase();
-    return (
-      <View style={styles.avatarContainer}>
-        <Text style={styles.avatarText}>{initials}</Text>
-      </View>
-    );
-  };
+  useEffect(() => {
+    setFree(false);
+    let stale = false;
+    const timer = setTimeout(() => {
+      api<{ problem: string | null }>("POST", "/username/check", { username: name }).then(
+        (r) => {
+          if (stale) return;
+          setProblem(r.problem);
+          setFree(!r.problem);
+        },
+        (e: Error) => !stale && setProblem(e.message),
+      );
+    }, 400);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [name]);
 
-  const handleContinue = () => {
-    if (!username.trim()) {
-      alert("Please enter a username");
-      return;
-    }
-    setAvatar(generateAvatar(username));
-    onContinue(username);
-  };
+  const save = () => api("POST", "/username", { username: name }).then(onDone, (e: Error) => setProblem(e.message));
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Pick a username</Text>
-        <Text style={styles.subtitle}>This will be your pseudonymous identity.</Text>
+    <View style={styles.body}>
+      <Text style={[styles.heading, { color: colors.foreground }]}>Choose your username</Text>
+      <View style={styles.preview}>
+        <Avatar name={name || "?"} size={96} />
+        <Text style={[styles.name, { color: colors.foreground }]}>{name.trim() || "Your name"}</Text>
       </View>
-
-      <View style={styles.form}>
-        <TextInput
-          placeholder="Username"
-          value={username}
-          onChangeText={setUsername}
-          autoCapitalize="none"
-          style={styles.input}
-        />
-        {avatar && <Image source={{ uri: avatar }} style={styles.avatar} />}
-      </View>
-
-      <View style={styles.buttons}>
-        <Pressable title="Cancel" onPress={() => navigation.goBack()} style={styles.button} />
-        <Pressable title="Continue" onPress={handleContinue} style={styles.primary} />
-      </View>
-    </SafeAreaView>
+      <Field
+        label="Username"
+        value={name}
+        onChangeText={setName}
+        maxLength={24}
+        error={name ? problem : null}
+        hint="Not your real name. No phone numbers, emails or social handles."
+      />
+      <Toast text={free ? "This name is free" : null} />
+      <Button label="Use this name" onPress={save} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  header: {
-    padding: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: "var(--border-color)",
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 24,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    marginBottom: 24,
-  },
-  form: {
-    padding: 24,
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  avatarContainer: {
-    alignItems: "center",
-    marginVertical: 12,
-  },
-  avatarText: {
-    fontFamily: "var(--font-display)",
-    fontSize: 48,
-    color: "var(--avatar-fg)",
-  },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "var(--avatar-bg)",
-  },
-  buttons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 24,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: "var(--primary-bg)",
-  },
+  body: { padding: 24, gap: 16 },
+  heading: { fontSize: 24, fontWeight: "700" },
+  preview: { alignItems: "center", gap: 8 },
+  name: { fontSize: 18, fontWeight: "700" },
 });

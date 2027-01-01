@@ -1,89 +1,72 @@
-import React from "react";
-import { SafeAreaView, View, Text, Pressable, StyleSheet, TextInput } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-// Theme import (two‑line starter)
-import { getTheme, applyTheme } from "theme-factory";
-const theme = getTheme("Forest Canopy");
-applyTheme(theme);
+import DateOfBirthInput from "../../components/DateOfBirthInput";
+import Screen, { Button } from "../../components/Screen";
+import { useThemeColors } from "../../lib/theme";
 
-export default function AgeGate({ onContinue }: { onContinue: () => void }) {
-  const navigation = useNavigation();
-  const [dob, setDob] = React.useState("");
+const BLOCKED = "freendly_age_blocked";
 
-  const handleContinue = () => {
-    // TODO: validate DOB, store segment, then navigate
-    onContinue();
+export function ageOf(value: string) {
+  const [d, m, y] = value.split("/").map(Number);
+  if (!y) return null;
+  const now = new Date();
+  const before = now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d);
+  return now.getFullYear() - y - (before ? 1 : 0);
+}
+
+/** Before any account exists: under 13 stops here, 13 to 17 is told about the teen experience. */
+export default function AgeGate({ onPass, onBack }: { onPass: (dateOfBirth: string) => void; onBack: () => void }) {
+  const colors = useThemeColors();
+  const [dob, setDob] = useState("");
+  const [blocked, setBlocked] = useState(() => globalThis.sessionStorage?.getItem(BLOCKED) === "1");
+  const age = ageOf(dob);
+  const teen = age !== null && age >= 13 && age < 18;
+  const text = [styles.text, { color: colors.mutedForeground }];
+
+  const next = () => {
+    if (age === null) return;
+    if (age < 13) {
+      globalThis.sessionStorage?.setItem(BLOCKED, "1");
+      return setBlocked(true);
+    }
+    onPass(dob);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Age verification</Text>
-        <Text style={styles.subtitle}>
-          Please enter your date of birth to ensure a safe experience.
-        </Text>
-
-        <TextInput
-          placeholder="YYYY‑MM‑DD"
-          value={dob}
-          onChangeText={setDob}
-          keyboardType="numeric"
-          style={styles.input}
-        />
-
-        <View style={styles.buttons}>
-          <Pressable title="Cancel" onPress={() => navigation.goBack()} style={styles.button} />
-          <Pressable title="Continue" onPress={handleContinue} style={styles.primary} />
-        </View>
+    <Screen title="Your age" onBack={onBack}>
+      <View style={styles.body}>
+        {blocked ? (
+          <>
+            <Text style={[styles.heading, { color: colors.foreground }]}>You cannot use Freendly yet</Text>
+            <Text style={text}>Freendly is for people aged 13 and over. Nothing you entered has been saved.</Text>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.heading, { color: colors.foreground }]}>When were you born?</Text>
+            <Text style={text}>
+              You must be 13 or older. People aged 13 to 17 only meet other teens. Adults only meet adults. Your date of
+              birth is never shown to anyone you talk to.
+            </Text>
+            <View style={[styles.input, { borderColor: colors.border, backgroundColor: colors.input }]}>
+              <DateOfBirthInput value={dob} onChangeText={setDob} anyAge />
+            </View>
+            {teen ? (
+              <Text style={[styles.text, { color: colors.primary }]}>
+                You will get the teen experience: text chat with other teens. Voice calls and stories are off.
+              </Text>
+            ) : null}
+            <Button label="Continue" onPress={next} />
+          </>
+        )}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "var(--bg-primary)",
-    color: "var(--text-primary)",
-  },
-  content: {
-    padding: 24,
-  },
-  title: {
-    fontFamily: "var(--font-display)",
-    fontSize: 24,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: "var(--font-body)",
-    fontSize: 14,
-    color: "var(--text-secondary)",
-    marginBottom: 24,
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: "var(--border-color)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    backgroundColor: "var(--input-bg)",
-    color: "var(--text-primary)",
-  },
-  buttons: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 24,
-  },
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    backgroundColor: "var(--button-bg)",
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: "var(--primary-bg)",
-  },
+  body: { padding: 24, gap: 16 },
+  heading: { fontSize: 24, fontWeight: "700" },
+  text: { fontSize: 15, lineHeight: 22 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, minHeight: 52, justifyContent: "center" },
 });

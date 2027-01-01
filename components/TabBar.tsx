@@ -12,7 +12,9 @@ export const TABS: { path: string; label: string; icon: IconName }[] = [
   { path: "/me", label: "You", icon: "you" },
 ];
 
-export default function TabBar({ active, onNavigate }: { active: string; onNavigate: (to: string) => void }) {
+type Props = { active: string; teen: boolean; onNavigate: (to: string) => void };
+
+export default function TabBar({ active, teen, onNavigate }: Props) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
@@ -24,7 +26,7 @@ export default function TabBar({ active, onNavigate }: { active: string; onNavig
         { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 6) },
       ]}
     >
-      {TABS.map((tab) => {
+      {TABS.filter((tab) => !(teen && tab.path === "/stories")).map((tab) => {
         const selected = tab.path === active;
         const color = selected ? colors.primary : colors.mutedForeground;
         return (

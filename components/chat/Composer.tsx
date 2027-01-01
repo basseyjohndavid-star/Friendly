@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useThemeColors } from "../../lib/theme";
 import Icon from "../Icon";
 
-export default function Composer({ onSend, disabled }: { onSend: (text: string) => void; disabled?: boolean }) {
+type Props = { onSend: (text: string) => void; disabled?: boolean; placeholder?: string; leading?: ReactNode };
+
+export default function Composer({ onSend, disabled, placeholder = "Message", leading }: Props) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
@@ -20,9 +22,10 @@ export default function Composer({ onSend, disabled }: { onSend: (text: string) 
   return (
     <View style={[styles.bar, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 8) }]}>
       <View style={styles.row}>
+        {leading}
         <TextInput
           accessibilityLabel="Message"
-          placeholder={disabled ? "This conversation has ended" : "Message"}
+          placeholder={disabled ? "You cannot send messages here" : placeholder}
           placeholderTextColor={colors.mutedForeground}
           selectionColor={colors.primary}
           editable={!disabled}

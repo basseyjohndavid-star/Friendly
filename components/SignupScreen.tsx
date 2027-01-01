@@ -229,9 +229,21 @@ function WelcomePanel({
   );
 }
 
-type SignupScreenProps = { onAuthSuccess?: (token?: string) => void; startInLogin?: boolean };
+type SignupScreenProps = {
+  onAuthSuccess?: (token?: string) => void;
+  startInLogin?: boolean;
+  /** Already entered at the age gate. */
+  initialDateOfBirth?: string;
+  /** Sends people who switch from log-in through the age gate first. */
+  onStartSignup?: () => void;
+};
 
-export default function SignupScreen({ onAuthSuccess, startInLogin = false }: SignupScreenProps = {}) {
+export default function SignupScreen({
+  onAuthSuccess,
+  startInLogin = false,
+  initialDateOfBirth = "",
+  onStartSignup,
+}: SignupScreenProps = {}) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
@@ -242,7 +254,7 @@ export default function SignupScreen({ onAuthSuccess, startInLogin = false }: Si
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState(initialDateOfBirth);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<SignupField, string>>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -259,6 +271,7 @@ export default function SignupScreen({ onAuthSuccess, startInLogin = false }: Si
   };
 
   const switchMode = () => {
+    if (isLogin && onStartSignup) return onStartSignup();
     setIsLogin((current) => !current);
     clearFeedback();
   };

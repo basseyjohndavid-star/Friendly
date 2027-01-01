@@ -6,6 +6,7 @@ export type DateOfBirthInputProps = {
   onFocus?: () => void;
   onBlur?: () => void;
   accessibilityLabel?: string;
+  anyAge?: boolean;
 };
 
 function toIsoDate(value: string): string {
@@ -33,6 +34,7 @@ export default function DateOfBirthInput({
   onFocus,
   onBlur,
   accessibilityLabel,
+  anyAge,
 }: DateOfBirthInputProps) {
   const colors = useThemeColors();
   const scheme = useAppColorScheme();
@@ -47,7 +49,8 @@ export default function DateOfBirthInput({
       aria-label={accessibilityLabel ?? "Date of birth"}
       value={toIsoDate(value)}
       min={dateToIsoDate(earliestAllowed)}
-      max={dateToIsoDate(latestAllowed)}
+      // The age gate must let a younger date be entered so it can explain why it is refused.
+      max={dateToIsoDate(anyAge ? today : latestAllowed)}
       onChange={(event) => onChangeText(fromIsoDate(event.target.value))}
       onFocus={onFocus}
       onBlur={onBlur}

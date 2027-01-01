@@ -1,24 +1,28 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import Landing from "./src/pages/Landing";
-import Register from "./src/pages/Register";
-import VoiceCall from "./src/pages/VoiceCall";
-import Queue from "./src/pages/Queue";
+import AgeGate from "./src/pages/AgeGate";
 import Chats from "./src/pages/Chats";
 import Conversation from "./src/pages/Conversation";
 import Groups from "./src/pages/Groups";
 import GroupChat from "./src/pages/GroupChat";
-import Stories from "./src/pages/Stories";
+import Landing from "./src/pages/Landing";
+import Onboarding from "./src/pages/Onboarding";
 import Profile from "./src/pages/Profile";
+import PurposeSelection from "./src/pages/PurposeSelection";
+import Queue from "./src/pages/Queue";
 import Settings from "./src/pages/Settings";
+import Stories from "./src/pages/Stories";
+import VoiceCall from "./src/pages/VoiceCall";
+import Screen, { Button, State } from "./components/Screen";
 import SignupScreen from "./components/SignupScreen";
 import TabBar, { TABS } from "./components/TabBar";
+import { getMe, getToken, type Profile as Me } from "./lib/api";
 
 // Screens that need a login.
-const PRIVATE = ["/chats", "/chat", "/groups", "/group", "/queue", "/call", "/stories", "/me", "/settings"];
+const PRIVATE = ["/welcome", "/chats", "/chat", "/groups", "/group", "/queue", "/call", "/stories", "/me", "/settings", "/preferences"];
 
 function useWebInputReset() {
   useEffect(() => {
@@ -41,19 +45,13 @@ function useWebInputReset() {
   }, []);
 }
 
-function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem("freendly_token");
-  } catch {
-    return null;
-  }
-}
-
 export default function App() {
   useWebInputReset();
 
   const [path, setPath] = useState("/");
+  const [me, setMe] = useState<Me | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [dob, setDob] = useState("");
 
   useEffect(() => {
     const updatePath = () => {
@@ -73,10 +71,27 @@ export default function App() {
     }
   };
 
-  const handleAuthSuccess = (token?: string) => {
-    if (token && typeof window !== "undefined") {
+  const token = getToken();
+  const reload = useCallback(
+    () =>
+      getMe().then(
+        ({ user }) => {
+          setLoadError(null);
+          setMe(user);
+        },
+        (e: Error) => setLoadError(e.message),
+      ),
+    [],
+  );
+  useEffect(() => {
+    if (token) reload();
+    else setMe(null);
+  }, [token, reload]);
+
+  const handleAuthSuccess = (next?: string) => {
+    if (next && typeof window !== "undefined") {
       try {
-        window.localStorage.setItem("freendly_token", token);
+        window.localStorage.setItem("freendly_token", next);
       } catch {
         // ignore storage failures
       }
@@ -84,33 +99,49 @@ export default function App() {
     navigate("/queue");
   };
 
-  const token = getStoredToken();
-
   const param = (name: string) =>
     typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get(name) ?? "";
+  const login = <SignupScreen key="login" startInLogin onAuthSuccess={handleAuthSuccess} onStartSignup={() => navigate("/signup")} />;
+  const teen = me?.ageGroup === "13-17";
+  const needsSetup = !!me && (!me.username || !me.purpose);
 
   const renderScreen = () => {
-    if (!token && PRIVATE.includes(path)) {
-      return <SignupScreen key="login" startInLogin onAuthSuccess={handleAuthSuccess} />;
+    if (path === "/login") return login;
+    if (path === "/signup") {
+      return dob ? (
+        <SignupScreen key="signup" initialDateOfBirth={dob} onAuthSuccess={handleAuthSuccess} />
+      ) : (
+        <AgeGate onPass={setDob} onBack={() => navigate("/")} />
+      );
     }
+    if (!PRIVATE.includes(path)) {
+      return (
+        <Landing
+          signedIn={!!token}
+          onSignUp={() => navigate(token ? "/queue" : "/signup")}
+          onLogIn={() => navigate("/login")}
+        />
+      );
+    }
+    if (!token) return login;
+    if (!me) {
+      return (
+        <Screen title="Freendly">
+          <State loading={!loadError} text={loadError ?? undefined} action={loadError ? <Button label="Try again" onPress={reload} /> : null} />
+        </Screen>
+      );
+    }
+    if (needsSetup || path === "/welcome") return <Onboarding me={me} reload={reload} onDone={() => navigate("/queue")} />;
+
     switch (path) {
-      case "/":
-      case "/landing":
-        return (
-          <Landing
-            signedIn={!!token}
-            onSignUp={() => navigate(token ? "/queue" : "/signup")}
-            onLogIn={() => navigate("/login")}
-          />
-        );
-      case "/signup":
-        return <SignupScreen key="signup" onAuthSuccess={handleAuthSuccess} />;
-      case "/login":
-        return <SignupScreen key="login" startInLogin onAuthSuccess={handleAuthSuccess} />;
-      case "/register":
-        return <Register onRegistered={() => navigate("/queue")} />;
       case "/queue":
-        return <Queue onMatched={(id) => navigate(`/chat?conversation=${id}`)} />;
+        return <Queue me={me} onMatched={(id) => navigate(`/chat?conversation=${id}`)} onEdit={() => navigate("/preferences")} />;
+      case "/preferences":
+        return (
+          <Screen title="Preferences" onBack={() => navigate("/me")}>
+            <PurposeSelection me={me} label="Save" onDone={() => reload().then(() => navigate("/me"))} />
+          </Screen>
+        );
       case "/call":
         return (
           <VoiceCall
@@ -118,15 +149,15 @@ export default function App() {
             onBackToChat={() => navigate(`/chat?conversation=${param("conversation")}`)}
           />
         );
-      case "/chats":
-        return <Chats onNavigate={navigate} />;
       case "/chat":
         return (
           <Conversation
             key={param("conversation")}
             conversationId={param("conversation")}
+            teen={teen}
             onBack={() => navigate("/chats")}
             onCall={() => navigate(`/call?conversation=${param("conversation")}`)}
+            onSkip={() => navigate("/queue")}
           />
         );
       case "/groups":
@@ -134,20 +165,22 @@ export default function App() {
       case "/group":
         return <GroupChat key={param("id")} groupId={param("id")} onBack={() => navigate("/groups")} />;
       case "/stories":
-        return <Stories />;
+        return teen ? <Chats teen onNavigate={navigate} /> : <Stories />;
       case "/me":
         return <Profile onNavigate={navigate} />;
       case "/settings":
         return <Settings onBack={() => navigate("/me")} />;
       default:
-        return <SignupScreen onAuthSuccess={handleAuthSuccess} />;
+        return <Chats teen={teen} onNavigate={navigate} />;
     }
   };
 
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, minHeight: 0 }}>{renderScreen()}</View>
-      {token && TABS.some((tab) => tab.path === path) ? <TabBar active={path} onNavigate={navigate} /> : null}
+      {token && me && !needsSetup && TABS.some((tab) => tab.path === path) ? (
+        <TabBar active={path} teen={teen} onNavigate={navigate} />
+      ) : null}
       <StatusBar style="light" />
     </SafeAreaProvider>
   );

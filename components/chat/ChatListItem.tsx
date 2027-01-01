@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useThemeColors } from "../../lib/theme";
 import Avatar from "./Avatar";
 
-type Props = { name: string; preview: string; time: string; onPress: () => void };
+/** `mark`: a filled square is something new for you, a hollow one is something you sent. */
+type Props = { name: string; preview: string; time: string; mark?: "new" | "sent"; onPress: () => void };
 
-export default function ChatListItem({ name, preview, time, onPress }: Props) {
+export default function ChatListItem({ name, preview, time, mark, onPress }: Props) {
   const colors = useThemeColors();
   return (
     <Pressable
@@ -15,11 +16,16 @@ export default function ChatListItem({ name, preview, time, onPress }: Props) {
     >
       <Avatar name={name} />
       <View style={[styles.body, { borderBottomColor: colors.border }]}>
-        <View style={styles.top}>
-          <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>{name}</Text>
-          <Text style={[styles.time, { color: colors.mutedForeground }]}>{time}</Text>
+        <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>{name}</Text>
+        <View style={styles.status}>
+          {mark ? (
+            <View style={[styles.mark, { borderColor: colors.primary, backgroundColor: mark === "new" ? colors.primary : "transparent" }]} />
+          ) : null}
+          <Text numberOfLines={1} style={[styles.preview, { color: colors.mutedForeground }]}>
+            {preview}
+            {time ? ` · ${time}` : ""}
+          </Text>
         </View>
-        <Text numberOfLines={1} style={[styles.preview, { color: colors.mutedForeground }]}>{preview}</Text>
       </View>
     </Pressable>
   );
@@ -27,9 +33,9 @@ export default function ChatListItem({ name, preview, time, onPress }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16 },
-  body: { flex: 1, minWidth: 0, paddingVertical: 14, paddingRight: 16, borderBottomWidth: StyleSheet.hairlineWidth, gap: 3 },
-  top: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  name: { flex: 1, fontSize: 16, fontWeight: "600" },
-  time: { fontSize: 12, fontVariant: ["tabular-nums"] },
-  preview: { fontSize: 14 },
+  body: { flex: 1, minWidth: 0, paddingVertical: 12, paddingRight: 16, borderBottomWidth: StyleSheet.hairlineWidth, gap: 4 },
+  name: { fontSize: 16, fontWeight: "700" },
+  status: { flexDirection: "row", alignItems: "center", gap: 6 },
+  mark: { width: 11, height: 11, borderRadius: 3, borderWidth: 2 },
+  preview: { flex: 1, fontSize: 13 },
 });
