@@ -63,19 +63,6 @@ export async function login(payload: { email: string; password: string }): Promi
   return postJson<AuthResponse>("/auth/login", payload);
 }
 
-/** A short-lived LiveKit pass for one conversation. Requires a login token. */
-export async function getCallToken(conversationId: string, authToken: string | null): Promise<{ url: string; token: string }> {
-  const res = await fetch(`${API_URL}/conversations/${encodeURIComponent(conversationId)}/call-token`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${authToken ?? ""}` },
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.token) {
-    throw new Error(data?.error || `Request failed with status ${res.status}`);
-  }
-  return data;
-}
-
 export function getToken(): string | null {
   try {
     return globalThis.localStorage?.getItem("freendly_token") ?? null;

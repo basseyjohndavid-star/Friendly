@@ -5,10 +5,10 @@ import Icon from "../Icon";
 import { shadeFor } from "./Avatar";
 import { clock, type ChatMessage } from "./types";
 
-type Props = { message: ChatMessage; first: boolean; onRetry?: (message: ChatMessage) => void };
+type Props = { message: ChatMessage; first: boolean; onRetry?: (message: ChatMessage) => void; onHold?: (message: ChatMessage) => void };
 
 /** `first` marks the start of a run from one person: it gets the pointed corner and the name. */
-export default function MessageBubble({ message, first, onRetry }: Props) {
+export default function MessageBubble({ message, first, onRetry, onHold }: Props) {
   const colors = useThemeColors();
   const chat = useChatColors();
   const dark = useAppColorScheme() === "dark";
@@ -18,8 +18,9 @@ export default function MessageBubble({ message, first, onRetry }: Props) {
   return (
     <View style={[styles.row, { alignItems: mine ? "flex-end" : "flex-start", marginTop: first ? 8 : 2 }]}>
       <Pressable
-        disabled={!failed}
-        onPress={() => onRetry?.(message)}
+        disabled={!failed && !onHold}
+        onPress={() => failed && onRetry?.(message)}
+        onLongPress={() => !mine && onHold?.(message)}
         style={[
           styles.bubble,
           { backgroundColor: mine ? chat.mine : chat.theirs },
@@ -30,6 +31,7 @@ export default function MessageBubble({ message, first, onRetry }: Props) {
           <Text style={[styles.author, { color: dark ? colors.primary : shadeFor(author) }]}>{author}</Text>
         ) : null}
         <Text style={[styles.text, { color: colors.foreground }]}>{message.text}</Text>
+        {message.extra}
         <View style={styles.meta}>
           <Text style={[styles.time, { color: chat.meta }]}>{clock(message.at)}</Text>
           {mine && status ? (

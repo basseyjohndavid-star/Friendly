@@ -16,6 +16,7 @@ import Queue from "./src/pages/Queue";
 import Settings from "./src/pages/Settings";
 import Stories from "./src/pages/Stories";
 import VoiceCall from "./src/pages/VoiceCall";
+import IncomingCall from "./components/call/IncomingCall";
 import Screen, { Button, State } from "./components/Screen";
 import SignupScreen from "./components/SignupScreen";
 import TabBar, { TABS } from "./components/TabBar";
@@ -142,13 +143,17 @@ export default function App() {
             <PurposeSelection me={me} label="Save" onDone={() => reload().then(() => navigate("/me"))} />
           </Screen>
         );
-      case "/call":
+      case "/call": {
+        const group = param("group");
         return (
           <VoiceCall
-            onFindAnother={() => navigate("/queue")}
-            onBackToChat={() => navigate(`/chat?conversation=${param("conversation")}`)}
+            key={group || param("conversation")}
+            groupId={group || undefined}
+            conversationId={group ? undefined : param("conversation")}
+            onBack={() => navigate(group ? `/group?id=${group}` : `/chat?conversation=${param("conversation")}`)}
           />
         );
+      }
       case "/chat":
         return (
           <Conversation
@@ -163,7 +168,14 @@ export default function App() {
       case "/groups":
         return <Groups onNavigate={navigate} />;
       case "/group":
-        return <GroupChat key={param("id")} groupId={param("id")} onBack={() => navigate("/groups")} />;
+        return (
+          <GroupChat
+            key={param("id")}
+            groupId={param("id")}
+            onBack={() => navigate("/groups")}
+            onCall={() => navigate(`/call?group=${param("id")}`)}
+          />
+        );
       case "/stories":
         return teen ? <Chats teen onNavigate={navigate} /> : <Stories />;
       case "/me":
@@ -178,6 +190,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, minHeight: 0 }}>{renderScreen()}</View>
+      {token && me && !needsSetup && !teen && path !== "/call" ? (
+        <IncomingCall onOpen={(id) => navigate(`/call?conversation=${id}`)} />
+      ) : null}
       {token && me && !needsSetup && TABS.some((tab) => tab.path === path) ? (
         <TabBar active={path} teen={teen} onNavigate={navigate} />
       ) : null}

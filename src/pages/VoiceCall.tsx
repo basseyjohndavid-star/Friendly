@@ -1,10 +1,12 @@
-import { Text, View } from "react-native";
+import Screen, { Button, State } from "../../components/Screen";
+
+export type CallProps = { conversationId?: string; groupId?: string; onBack: () => void };
 
 /** Calls run in the web app only for now; phones need LiveKit's native SDK. */
-export default function VoiceCall(_props: { onFindAnother: () => void; onBackToChat: () => void }) {
+export default function VoiceCall({ onBack }: CallProps) {
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <Text>Voice calls are available in the web app.</Text>
-    </View>
+    <Screen title="Voice call" onBack={onBack}>
+      <State title="Calls are available in the web app" action={<Button label="Back to chat" onPress={onBack} />} />
+    </Screen>
   );
 }

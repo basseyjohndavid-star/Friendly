@@ -5,9 +5,9 @@ import { useChatColors } from "../../lib/theme";
 import MessageBubble from "./MessageBubble";
 import { dayLabel, type ChatMessage } from "./types";
 
-type Props = { messages: ChatMessage[]; notice: string; onRetry?: (message: ChatMessage) => void };
+type Props = { messages: ChatMessage[]; notice: string; onRetry?: (message: ChatMessage) => void; onHold?: (message: ChatMessage) => void };
 
-export default function MessageList({ messages, notice, onRetry }: Props) {
+export default function MessageList({ messages, notice, onRetry, onHold }: Props) {
   const chat = useChatColors();
   const scroll = useRef<ScrollView>(null);
   // Follow new messages only while the reader is already at the bottom.
@@ -40,7 +40,7 @@ export default function MessageList({ messages, notice, onRetry }: Props) {
         return (
           <View key={message.clientKey || message.id}>
             {newDay ? chip(dayLabel(message.at)) : null}
-            <MessageBubble message={message} first={first} onRetry={onRetry} />
+            <MessageBubble message={message} first={first} onRetry={onRetry} onHold={onHold} />
           </View>
         );
       })}

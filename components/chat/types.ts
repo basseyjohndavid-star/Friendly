@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type ChatMessage = {
   id: string;
   clientKey?: string | null;
@@ -6,6 +8,8 @@ export type ChatMessage = {
   mine: boolean;
   /** Set in group chats, for other people's messages. */
   author?: string;
+  /** A poll or photo shown under the text. */
+  extra?: ReactNode;
   status?: "sending" | "sent" | "failed";
 };
 
