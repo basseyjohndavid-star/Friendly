@@ -63,36 +63,6 @@ export async function login(payload: { email: string; password: string }): Promi
   return postJson<AuthResponse>("/auth/login", payload);
 }
 
-/** A short-lived LiveKit pass for one conversation. Requires a login token. */
-export async function getCallToken(conversationId: string, authToken: string | null): Promise<{ url: string; token: string }> {
-  const res = await fetch(`${API_URL}/conversations/${encodeURIComponent(conversationId)}/call-token`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${authToken ?? ""}` },
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.token) {
-    throw new Error(data?.error || `Request failed with status ${res.status}`);
-  }
-  return data;
-}
-
-/** Join or check the matching queue (POST), or leave it (DELETE). Requires a login token. */
-export async function matchQueue(
-  method: "POST" | "DELETE",
-  authToken: string | null,
-): Promise<{ conversationId?: string | null }> {
-  const res = await fetch(`${API_URL}/queue`, {
-    method,
-    headers: { Authorization: `Bearer ${authToken ?? ""}` },
-    keepalive: method === "DELETE",
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data) {
-    throw new Error(data?.error || `Request failed with status ${res.status}`);
-  }
-  return data;
-}
-
 export function getToken(): string | null {
   try {
     return globalThis.localStorage?.getItem("freendly_token") ?? null;
@@ -116,8 +86,19 @@ export function getUserId(): string {
   }
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+/** Every logged-in request. Server messages are written for people, so show them as they are. */
+export async function api<T = { success: boolean }>(method: string, path: string, body?: object): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${getToken() ?? ""}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    keepalive: method === "DELETE",
+  }).catch(() => {
+    throw new Error("You seem to be offline. Check your connection and try again.");
+  });
   if (res.status === 401) signOut();
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw new Error(data?.error || `Request failed with status ${res.status}`);
@@ -132,17 +113,38 @@ export type ConversationSummary = {
   lastText: string | null;
   lastAt: string | null;
   lastMine: boolean | null;
+  connected: boolean;
 };
 
 export type ServerMessage = { id: string; sender: string; text: string; createdAt: string; clientKey: string | null };
 
-export type Profile = { displayName: string; email: string; ageGroup: string; isVerified: boolean };
+export type Profile = {
+  id: string;
+  displayName: string;
+  username: string | null;
+  email: string;
+  ageGroup: "13-17" | "18+";
+  isVerified: boolean;
+  verificationStatus: "not_started" | "awaiting_provider" | "pending" | "verified" | "failed";
+  purpose: string | null;
+  interests: string[];
+  language: "en" | "pcm";
+  notifications: boolean;
+  messageTtlHours: 1 | 8 | 24;
+  storyAudience: "connections" | "nobody";
+  allowCalls: boolean;
+  suspended: boolean;
+  moderator: boolean;
+};
 
-export const getConversations = () => getJson<{ conversations: ConversationSummary[] }>("/conversations");
+export type Thread = {
+  name: string;
+  ended: boolean;
+  reconnectRequested: boolean;
+  connected: boolean;
+  messages: ServerMessage[];
+};
 
-export const getMessages = (conversationId: string) =>
-  getJson<{ name: string; ended: boolean; messages: ServerMessage[] }>(
-    `/conversations/${encodeURIComponent(conversationId)}/messages`,
-  );
-
-export const getMe = () => getJson<{ user: Profile }>("/me");
+export const getConversations = () => api<{ conversations: ConversationSummary[] }>("GET", "/conversations");
+export const getMessages = (id: string) => api<Thread>("GET", `/conversations/${encodeURIComponent(id)}/messages`);
+export const getMe = () => api<{ user: Profile }>("GET", "/me");
